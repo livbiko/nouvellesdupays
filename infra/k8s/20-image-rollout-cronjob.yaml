@@ -1,0 +1,196 @@
+# OKE image rollout (2026-12-02). The images are built by GitHub Actions (.github/workflows/images.yml: every push to
+# main + 03:50 UTC) and pushed to ghcr.io/livbiko/nouvellesdupays-{api,web,worker}:main. Until now only the on-prem
+# mirror picked them up (infra/k8s/onprem-dr/dr-image-mirror-cronjob.yaml): OKE kept serving the 2026-10-30 build for a
+# month. This CronJob does the same here, with one guard on-prem never had - the migrations run first:
+#   1. resolve the :main digests (crane, init container);
+#   2. nothing changed -> exit;
+#   3. api changed -> Job ndp-migrate-<digest> runs `node db/migrate.js` with the NEW api image; if it fails, stop
+#      (nothing rolled out, the CronJob shows failed);
+#   4. set api + web to the new digests (pinned), wait for the rollouts, `rollout undo` both if either fails;
+#   5. set every CronJob running the worker image to the new worker digest.
+# Rollback of a bad release: kubectl set image ... back to the previous digest (each run logs before/after).
+# Pause: kubectl patch cronjob nouvellesdupays-image-rollout -p '{"spec":{"suspend":true}}' -n nouvellesdupays
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nouvellesdupays-image-rollout
+  namespace: nouvellesdupays
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nouvellesdupays-image-rollout
+  namespace: nouvellesdupays
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets", "controllerrevisions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nouvellesdupays-image-rollout
+  namespace: nouvellesdupays
+subjects:
+  - kind: ServiceAccount
+    name: nouvellesdupays-image-rollout
+    namespace: nouvellesdupays
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nouvellesdupays-image-rollout
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nouvellesdupays-image-rollout
+  namespace: nouvellesdupays
+data:
+  rollout.sh: |
+    #!/bin/sh
+    # See infra/k8s/20-image-rollout-cronjob.yaml. Reads /work/digests (written by the crane init container).
+    set -eu
+    NS=nouvellesdupays
+    REG=ghcr.io/livbiko
+    . /work/digests          # API=sha256:... WEB=sha256:... WORKER=sha256:...
+    for v in "$API" "$WEB" "$WORKER"; do
+      case "$v" in sha256:*) ;; *) echo "bad digest '$v'"; exit 1 ;; esac
+    done
+    NEW_API="$REG/nouvellesdupays-api@$API"
+    NEW_WEB="$REG/nouvellesdupays-web@$WEB"
+    NEW_WORKER="$REG/nouvellesdupays-worker@$WORKER"
+
+    cur() { kubectl -n "$NS" get deploy "$1" -o jsonpath='{.spec.template.spec.containers[0].image}'; }
+    CUR_API=$(cur nouvellesdupays-api)
+    CUR_WEB=$(cur nouvellesdupays-web)
+    WORKER_CJ=$(kubectl -n "$NS" get cronjob -o jsonpath='{range .items[*]}{.metadata.name}={.spec.jobTemplate.spec.template.spec.containers[0].name}={.spec.jobTemplate.spec.template.spec.containers[0].image}{"\n"}{end}' \
+      | grep '/nouvellesdupays-worker[@:]' || true)
+    echo "current api:    $CUR_API"
+    echo "current web:    $CUR_WEB"
+    echo "current worker cronjobs:"; echo "$WORKER_CJ" | sed 's/^/  /'
+    echo "main api:       $NEW_API"
+    echo "main web:       $NEW_WEB"
+    echo "main worker:    $NEW_WORKER"
+
+    WORKER_STALE=$(echo "$WORKER_CJ" | grep -v "=$NEW_WORKER\$" | grep . || true)
+    if [ "$CUR_API" = "$NEW_API" ] && [ "$CUR_WEB" = "$NEW_WEB" ] && [ -z "$WORKER_STALE" ]; then
+      echo "Nothing to do: OKE already runs :main."; exit 0
+    fi
+
+    if [ "$CUR_API" != "$NEW_API" ]; then
+      JOB="ndp-migrate-$(echo "$API" | cut -c8-19)"
+      kubectl -n "$NS" delete job "$JOB" --ignore-not-found
+      cat <<EOF | kubectl -n "$NS" apply -f -
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: $JOB
+      labels: {app: nouvellesdupays-migrate}
+    spec:
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 604800
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: migrate
+              image: $NEW_API
+              command: [node, db/migrate.js]
+              env:
+                - name: DATABASE_URL
+                  valueFrom: {secretKeyRef: {name: nouvellesdupays-secrets, key: DATABASE_URL}}
+    EOF
+      echo "migrations: job $JOB"
+      if ! kubectl -n "$NS" wait --for=condition=complete "job/$JOB" --timeout=1800s; then
+        echo "MIGRATIONS FAILED or timed out - nothing rolled out."
+        kubectl -n "$NS" logs "job/$JOB" --tail=40 || true
+        exit 1
+      fi
+      kubectl -n "$NS" logs "job/$JOB" --tail=5 || true
+    fi
+
+    ROLLED=""
+    if [ "$CUR_API" != "$NEW_API" ]; then kubectl -n "$NS" set image deploy/nouvellesdupays-api api="$NEW_API"; ROLLED="$ROLLED nouvellesdupays-api"; fi
+    if [ "$CUR_WEB" != "$NEW_WEB" ]; then kubectl -n "$NS" set image deploy/nouvellesdupays-web web="$NEW_WEB"; ROLLED="$ROLLED nouvellesdupays-web"; fi
+    for d in $ROLLED; do
+      if ! kubectl -n "$NS" rollout status "deploy/$d" --timeout=600s; then
+        echo "ROLLOUT FAILED for $d - undoing$ROLLED"
+        for u in $ROLLED; do kubectl -n "$NS" rollout undo "deploy/$u" || true; done
+        exit 1
+      fi
+    done
+
+    echo "$WORKER_STALE" | while IFS== read -r cj container img; do
+      [ -n "$cj" ] || continue
+      kubectl -n "$NS" set image "cronjob/$cj" "$container=$NEW_WORKER"
+    done
+    echo "Done:$ROLLED${WORKER_STALE:+ + worker cronjobs}"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nouvellesdupays-image-rollout
+  namespace: nouvellesdupays
+spec:
+  # 04:40 UTC: after the 03:50 GitHub build, same time as the on-prem dr-image-rollout.
+  schedule: "40 4 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          serviceAccountName: nouvellesdupays-image-rollout
+          restartPolicy: Never
+          initContainers:
+            - name: digests
+              image: gcr.io/go-containerregistry/crane/debug@sha256:fcf134969f70b86febd0ec78528e3a9f2a8e6b59a110b44694dc6fa2c553e4a1  # v0.22.0
+              command: ["sh", "-c"]
+              args:
+                - |
+                  set -e
+                  {
+                    echo "API=$(crane digest ghcr.io/livbiko/nouvellesdupays-api:main)"
+                    echo "WEB=$(crane digest ghcr.io/livbiko/nouvellesdupays-web:main)"
+                    echo "WORKER=$(crane digest ghcr.io/livbiko/nouvellesdupays-worker:main)"
+                  } > /work/digests
+                  cat /work/digests
+              volumeMounts:
+                - {name: work, mountPath: /work}
+              resources:
+                requests: {cpu: "10m", memory: "32Mi"}
+                limits: {cpu: "200m", memory: "128Mi"}
+          containers:
+            - name: rollout
+              image: docker.io/alpine/k8s:1.36.7@sha256:43858221294d9744b8782bd5f7b11da782e9f635d3a7e07738800f8482a5a757
+              command: ["sh", "/scripts/rollout.sh"]
+              volumeMounts:
+                - {name: work, mountPath: /work}
+                - {name: scripts, mountPath: /scripts}
+              resources:
+                requests: {cpu: "10m", memory: "64Mi"}
+                limits: {cpu: "300m", memory: "256Mi"}
+          volumes:
+            - name: work
+              emptyDir: {}
+            - name: scripts
+              configMap:
+                name: nouvellesdupays-image-rollout
