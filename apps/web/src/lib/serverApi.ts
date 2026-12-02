@@ -4,7 +4,7 @@
 // through the public ingress; it falls back to the public URL.
 import type {
   AfricaSummary, Article, Country, CountryCreatorsPage, CreatorCountry, CreatorListEntry, CreatorProfile, LandingPayload, LandingVideo, Publisher, PublisherSearchResult, RankingsData, RegionArticle, SourceIndexEntry, SourceProfile,
-  TitrologieCluster, VideoChannel, VideoChannels, YoutubeDirectory, LatestVideo, YoutubeExplorer, FacebookDirectory, FacebookVideo,
+  TitrologieCluster, VideoChannel, VideoChannels, YoutubeDirectory, LatestVideo, YoutubeExplorer, FacebookDirectory, FacebookVideo, FacebookPagesDirectory,
 } from './types';
 
 const API_URL = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -78,6 +78,9 @@ export const serverApi = {
   facebookDirectory: (qs: string) => getJson<FacebookDirectory>(`/api/facebook/directory${qs}`, 0),
   facebookLatest: (qs = '') => getJson<{ items: FacebookVideo[]; updated_at: string | null }>(`/api/facebook/latest${qs}`, 0),
   facebookExplorer: () => getJson<YoutubeExplorer>('/api/facebook/explorer', 0),
+  // 2026-12-02: the media's Facebook pages (API caches 10 min).
+  facebookPages: (qs: string) => getJson<FacebookPagesDirectory>(`/api/facebook/pages${qs}`, 300),
+  facebookPagesExplorer: () => getJson<YoutubeExplorer>('/api/facebook/pages/explorer', 300),
 
   // /publishers: searchable directory of all active publishers.
   // Short cache (60 s) since scores update daily and search results should feel fresh.

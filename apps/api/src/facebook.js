@@ -7,11 +7,15 @@
 //          GET /api/facebook/latest?limit=&<same filters>  -> { items, updated_at, total }
 //          GET /api/facebook/explorer                      -> the "Explorer par pays" tree, as /api/youtube/explorer
 //          GET /api/facebook/thumbnails/:id                -> the thumbnail the admin uploaded
+//          GET /api/facebook/pages?q=&country=&continent=&region=&lang=&page=&per=
+//            -> { total, page, per, items, facets, place_facets }   media Facebook pages (2026-12-02), A-Z by country
+//          GET /api/facebook/pages/explorer                -> the "Explorer par pays" tree for those pages
 // Admin:   GET/POST /api/admin/facebook/videos, PATCH/DELETE /api/admin/facebook/videos/:id (DELETE only hides it).
 const { requireAdmin } = require('./adminAuth');
 const { explorerTree, continentOf, CONTINENTS, REGIONS, TYPES, LANGUAGES } = require('./youtubeDirectory');
 
 const CACHE_MS = 60 * 1000;
+const PAGES_CACHE_MS = 10 * 60 * 1000;
 const PER_DEFAULT = 24;
 const PER_MAX = 60;
 const THUMB_MAX_BYTES = 400 * 1024;
@@ -163,6 +167,67 @@ function queryVideos(entries, p) {
   return { total: list.length, items: list.slice(start, start + p.per) };
 }
 
+// Media Facebook pages (2026-12-02): the Facebook links of the media NouvellesDuPays follows (social_accounts, backfilled
+// from publishers.facebook_url in migration 016 - links found on each media's own website, not checked on Facebook).
+// Same entry shape as a video for the parts the facets / explorer read (country, region, continent, languages,
+// categories). Suspended media, rejected links and dead pages are left out; a link that is not a facebook.com page
+// address is dropped (normalizeFacebookUrl).
+async function loadPages(pool) {
+  const { rows } = await pool.query(
+    `SELECT sa.id, sa.url, sa.verification, p.id AS publisher_id, p.name, p.slug, p.homepage_url, p.language,
+            c.iso_code AS country_iso, c.name AS country_name, c.flag_url, c.region
+       FROM social_accounts sa
+       JOIN publishers p ON p.id = sa.publisher_id
+       JOIN countries c ON c.id = p.country_id
+      WHERE sa.platform = 'facebook' AND sa.verification <> 'rejected' AND sa.status <> 'dead'
+        AND p.feed_status <> 'suspended'
+      ORDER BY c.name, p.name, sa.id`
+  );
+  const seen = new Set();
+  const entries = [];
+  for (const r of rows) {
+    const url = normalizeFacebookUrl(r.url);
+    if (!url || seen.has(`${r.publisher_id} ${url.toLowerCase()}`)) continue;
+    seen.add(`${r.publisher_id} ${url.toLowerCase()}`);
+    const lang = LANGUAGES.some((l) => l.key === r.language) ? r.language : null;
+    entries.push({
+      key: `fbpage-${r.id}`,
+      id: r.id,
+      name: r.name,
+      url,
+      verification: r.verification,
+      source_path: r.slug ? `/source/${r.slug}` : null,
+      homepage_url: r.homepage_url || null,
+      country_iso: r.country_iso ? r.country_iso.trim() : null,
+      country_name: r.country_name || null,
+      flag_url: r.flag_url || null,
+      region: r.region || null,
+      continent: continentOf(r.region),
+      language: lang,
+      languages: lang ? [lang] : [],
+      type: null,
+      categories: [],
+    });
+  }
+  // Africa first (the site's order), then the other continents; A-Z by country and name inside each.
+  const order = (e) => { const i = CONTINENTS.findIndex((c) => c.key === e.continent); return i < 0 ? CONTINENTS.length : i; };
+  entries.sort((a, b) => order(a) - order(b) || String(a.country_name).localeCompare(String(b.country_name), 'fr')
+    || String(a.name).localeCompare(String(b.name), 'fr'));
+  return entries;
+}
+
+function queryPages(entries, p) {
+  const q = norm(p.q).trim();
+  const list = entries.filter((e) =>
+    (!q || norm([e.name, e.country_name, e.url].join(' ')).includes(q))
+    && (!p.country || e.country_iso === p.country)
+    && (!p.continent || e.continent === p.continent)
+    && (!p.region || e.region === p.region)
+    && (!p.lang || e.language === p.lang));
+  const start = (p.page - 1) * p.per;
+  return { total: list.length, items: list.slice(start, start + p.per) };
+}
+
 // Admin input -> columns. Returns { error } or { values } (only the fields present, for PATCH).
 async function readFields(pool, body, { partial }) {
   const b = body || {};
@@ -288,6 +353,37 @@ function registerFacebookRoutes(fastify) {
     return d.explorer;
   });
 
+  // Media Facebook pages: rebuilt at most every PAGES_CACHE_MS (they change only when a media is added or edited).
+  let pagesCache = null;
+  async function pagesData() {
+    if (!pagesCache || Date.now() - pagesCache.at > PAGES_CACHE_MS) {
+      const entries = await loadPages(pool);
+      pagesCache = { entries, at: Date.now(), facets: facets(entries, []), explorer: null };
+    }
+    return pagesCache;
+  }
+
+  fastify.get('/api/facebook/pages', async (req) => {
+    const p = parseParams(req.query || {});
+    const d = await pagesData();
+    const { total, items } = queryPages(d.entries, p);
+    let placeFacets = null;
+    if (p.country || p.continent || p.region) {
+      const place = queryPages(d.entries, { ...parseParams({}), country: p.country, continent: p.continent, region: p.region, per: d.entries.length || 1 });
+      placeFacets = facets(place.items, []);
+    }
+    return { total, page: p.page, per: p.per, items, facets: d.facets, place_facets: placeFacets };
+  });
+
+  fastify.get('/api/facebook/pages/explorer', async () => {
+    const d = await pagesData();
+    if (!d.explorer) {
+      const { rows } = await pool.query('SELECT iso_code, name, flag_url, region FROM countries ORDER BY name');
+      d.explorer = explorerTree(d.entries, [], rows);
+    }
+    return d.explorer;
+  });
+
   fastify.get('/api/facebook/thumbnails/:id', async (req, reply) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id < 1) return reply.code(404).send({ error: 'Not found' });
@@ -353,4 +449,4 @@ function registerFacebookRoutes(fastify) {
   });
 }
 
-module.exports = { registerFacebookRoutes, normalizeFacebookUrl, playerUrl, parseParams, queryVideos };
+module.exports = { registerFacebookRoutes, normalizeFacebookUrl, playerUrl, parseParams, queryVideos, queryPages };

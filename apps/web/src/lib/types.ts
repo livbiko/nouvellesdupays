@@ -564,6 +564,32 @@ export interface FacebookVideo {
   category: string | null;
 }
 
+// 2026-12-02: a media's Facebook page (GET /api/facebook/pages) - the link found on the media's own website
+// (verification 'unverified' / 'linked_from_site') or checked by our team ('verified').
+export interface FacebookPage {
+  key: string;
+  id: number;
+  name: string;
+  url: string;
+  verification: 'unverified' | 'linked_from_site' | 'verified';
+  source_path: string | null;
+  homepage_url: string | null;
+  country_iso: string | null;
+  country_name: string | null;
+  flag_url: string | null;
+  continent: string | null;
+  language: string | null;
+}
+
+export interface FacebookPagesDirectory {
+  total: number;
+  page: number;
+  per: number;
+  items: FacebookPage[];
+  facets: YoutubeDirectory['facets'];
+  place_facets?: YoutubeDirectory['facets'] | null;
+}
+
 export interface FacebookDirectory {
   total: number;
   page: number;
