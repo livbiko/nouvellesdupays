@@ -17,6 +17,14 @@ const { clusterArticles, primaryTag } = require('@nouvellesdupays/shared/src/tit
 // bulk rewrite of the articles table is needed.
 const withCleanHeadline = (row) => ({ ...row, headline: cleanHeadline(row.headline) });
 
+// GET /api/countries/:iso/articles: the columns of one list row (a = articles, p = publishers, ep = editorial_profiles).
+const ARTICLE_LIST_COLUMNS = `a.id, a.headline, a.summary, a.image_url, a.original_url, a.author,
+  a.category, a.published_at, p.id AS publisher_id, p.name AS publisher_name,
+  p.homepage_url AS publisher_url, ep.classification_tags AS editorial_tags,
+  ep.confidence AS editorial_confidence`;
+// How many of a country's newest articles the one-per-publisher list looks at before falling back to a full scan.
+const DISTINCT_PUBLISHER_WINDOW = 2000;
+
 async function routes(fastify) {
   const pool = fastify.pg;
   registerPublisherSubmissionRoute(fastify);
@@ -231,37 +239,76 @@ async function routes(fastify) {
     // GET /api/publishers/:id/editorial-profile below. A publisher with no
     // profile (the common case today) gets NULL on both, which the frontend
     // renders as no badge at all -- never a guess.
+    //
+    // 2026-12-02 (speed): the country id is resolved first (a scalar subquery, known before the scan) and the category
+    // is only in the WHERE when asked for, so Postgres walks idx_articles_country_published_nl /
+    // idx_articles_country_category_published_nl (migrations 024/025, same order as the ORDER BY) and stops at the
+    // LIMIT. The old join on countries.iso_code read every article of the country and sorted them (France 15 s,
+    // Nigeria 23 s on the OKE volume). Same rows, same order.
+    const params = [iso];
+    let where = 'a.country_id = (SELECT id FROM countries WHERE iso_code = $1)';
+    if (category) {
+      params.push(category);
+      where += ` AND a.category = $${params.length}`;
+    }
+    params.push(limit, offset);
+    const pLimit = `$${params.length - 1}`;
+    const pOffset = `$${params.length}`;
+
+    if (!distinctPublisher) {
+      const { rows } = await pool.query(
+        `SELECT ${ARTICLE_LIST_COLUMNS}
+         FROM articles a
+         JOIN publishers p ON p.id = a.publisher_id
+         LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
+         WHERE ${where}
+         ORDER BY a.published_at DESC NULLS LAST
+         LIMIT ${pLimit} OFFSET ${pOffset}`,
+        params
+      );
+      return rows.map(withCleanHeadline);
+    }
+
+    // One article per publisher, newest publishers first. Every publisher in the country's newest
+    // DISTINCT_PUBLISHER_WINDOW articles has its own newest article among them, and any publisher outside the window
+    // is older than all of them - so when the window yields enough publishers for limit + offset the answer is exact.
+    // Only when it doesn't (a full window held fewer publishers than asked) does the old full-country query run.
     const { rows } = await pool.query(
-      distinctPublisher
-        ? `SELECT * FROM (
-             SELECT DISTINCT ON (a.publisher_id)
-                    a.id, a.headline, a.summary, a.image_url, a.original_url, a.author,
-                    a.category, a.published_at, p.id AS publisher_id, p.name AS publisher_name,
-                    p.homepage_url AS publisher_url, ep.classification_tags AS editorial_tags,
-                    ep.confidence AS editorial_confidence
-             FROM articles a
-             JOIN publishers p ON p.id = a.publisher_id
-             JOIN countries c ON c.id = a.country_id
-             LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
-             WHERE c.iso_code = $1 AND ($2::text IS NULL OR a.category = $2)
-             ORDER BY a.publisher_id, a.published_at DESC NULLS LAST
-           ) one_per_publisher
-           ORDER BY published_at DESC NULLS LAST
-           LIMIT $3 OFFSET $4`
-        : `SELECT a.id, a.headline, a.summary, a.image_url, a.original_url, a.author,
-                  a.category, a.published_at, p.id AS publisher_id, p.name AS publisher_name,
-                  p.homepage_url AS publisher_url, ep.classification_tags AS editorial_tags,
-                  ep.confidence AS editorial_confidence
+      `WITH recent AS (
+         SELECT a.* FROM articles a
+         WHERE ${where}
+         ORDER BY a.published_at DESC NULLS LAST
+         LIMIT ${DISTINCT_PUBLISHER_WINDOW}
+       )
+       SELECT one_per_publisher.*, (SELECT count(*) FROM recent)::int AS window_rows FROM (
+         SELECT DISTINCT ON (a.publisher_id) ${ARTICLE_LIST_COLUMNS}
+         FROM recent a
+         JOIN publishers p ON p.id = a.publisher_id
+         LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
+         ORDER BY a.publisher_id, a.published_at DESC NULLS LAST
+       ) one_per_publisher
+       ORDER BY published_at DESC NULLS LAST
+       LIMIT ${pLimit} OFFSET ${pOffset}`,
+      params
+    );
+    const windowFull = rows.length > 0 ? rows[0].window_rows >= DISTINCT_PUBLISHER_WINDOW : false;
+    if (rows.length < limit && (windowFull || (rows.length === 0 && offset > 0))) {
+      const { rows: all } = await pool.query(
+        `SELECT * FROM (
+           SELECT DISTINCT ON (a.publisher_id) ${ARTICLE_LIST_COLUMNS}
            FROM articles a
            JOIN publishers p ON p.id = a.publisher_id
-           JOIN countries c ON c.id = a.country_id
            LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
-           WHERE c.iso_code = $1 AND ($2::text IS NULL OR a.category = $2)
-           ORDER BY a.published_at DESC NULLS LAST
-           LIMIT $3 OFFSET $4`,
-      [iso, category, limit, offset]
-    );
-    return rows.map(withCleanHeadline);
+           WHERE ${where}
+           ORDER BY a.publisher_id, a.published_at DESC NULLS LAST
+         ) one_per_publisher
+         ORDER BY published_at DESC NULLS LAST
+         LIMIT ${pLimit} OFFSET ${pOffset}`,
+        params
+      );
+      return all.map(withCleanHeadline);
+    }
+    return rows.map(({ window_rows, ...r }) => withCleanHeadline(r));
   });
 
   // Titrologie (Phase 5): groups the last 48h of coverage into stories, then

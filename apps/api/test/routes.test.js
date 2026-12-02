@@ -91,6 +91,24 @@ test('GET /api/countries/:iso/articles filters by category', async () => {
   assert.equal(body[0].headline, 'CI Article Two');
 });
 
+test('GET /api/countries/:iso/articles for an unknown country is an empty list, not an error', async () => {
+  for (const q of ['', '?distinct_publisher=1', '?category=sports', '?category=sports&distinct_publisher=1']) {
+    const res = await app.inject({ method: 'GET', url: `/api/countries/zz/articles${q}` });
+    assert.equal(res.statusCode, 200, q);
+    assert.deepEqual(res.json(), [], q);
+  }
+});
+
+test('GET /api/countries/:iso/articles?distinct_publisher=1 filters by category and pages past the end', async () => {
+  const cat = await app.inject({ method: 'GET', url: '/api/countries/ci/articles?category=sports&distinct_publisher=1' });
+  assert.equal(cat.statusCode, 200);
+  assert.deepEqual(cat.json().map((a) => a.headline), ['CI Article Two']);
+  const past = await app.inject({ method: 'GET', url: '/api/countries/ci/articles?distinct_publisher=1&offset=5' });
+  assert.equal(past.statusCode, 200);
+  assert.deepEqual(past.json(), []);
+  assert.ok(!('window_rows' in cat.json()[0]), 'internal window_rows column is not exposed');
+});
+
 test('GET /api/countries/:iso/articles caps limit at 100', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/countries/ci/articles?limit=99999' });
   assert.equal(res.statusCode, 200);
