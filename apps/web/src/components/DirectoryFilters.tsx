@@ -73,7 +73,8 @@ export default function DirectoryFilters({ facets, params, total, action = '/you
             ))}
           </select>
         </label>}
-        {!fixedCategory && <label className="block">
+        {/* 2026-12-02: a menu with no choice is not shown (the /facebook media pages have no category or type). */}
+        {!fixedCategory && (topCategories.length > 0 || params.category) && <label className="block">
           <span className="sr-only">{t('filters.category')}</span>
           <select name="category" defaultValue={params.category} onChange={resubmit} className={select}>
             <option value="">{t('filters.allCategories')}</option>
@@ -85,13 +86,13 @@ export default function DirectoryFilters({ facets, params, total, action = '/you
             ) : <option key={c.slug} value={c.slug}>{categoryName(locale, c)} ({c.count})</option>))}
           </select>
         </label>}
-        <label className="block">
+        {(facets.types.length > 0 || params.type) && <label className="block">
           <span className="sr-only">{t('filters.type')}</span>
           <select name="type" defaultValue={params.type} onChange={resubmit} className={select}>
             <option value="">{t('filters.allTypes')}</option>
             {facets.types.map((x) => <option key={x.key} value={x.key}>{t(`type.${x.key}`)} ({x.count})</option>)}
           </select>
-        </label>
+        </label>}
         <label className="block">
           <span className="sr-only">{t('filters.language')}</span>
           <select name="lang" defaultValue={params.lang} onChange={resubmit} className={select}>
