@@ -2798,5 +2798,35 @@
         "productionSafe":  true,
         "testResults":  "passed",
         "deployStatus":  "deployed"
+    },
+    {
+        "buildNumber":  281,
+        "dateCreated":  "2026-12-02T21:12:00+00:00",
+        "repoCommit":  "51fce2d08af25a61f3c42e95e3ce06df7d0a09f1",
+        "repoBranch":  "main",
+        "note":  "OKE rolled forward to 51fce2d (DNS back on OCI, on-prem down): migrations 017-023, api/web/worker on GHCR 8d5b3a10/d237e938/7550486a, creator-agents CronJob, global+youtube agents unpaused; verified by hand (Test-Build.ps1 needs BikoDC)",
+        "productionSafe":  true,
+        "testResults":  "manual",
+        "deployStatus":  "deployed"
+    },
+    {
+        "buildNumber":  282,
+        "dateCreated":  "2026-12-02T22:23:00+00:00",
+        "repoCommit":  "7e6466f02b89711778b26ded1a346625382e24df",
+        "repoBranch":  "main",
+        "note":  "Country article lists part 1: migrations 024/025 (INCLUDE indexes), api GHCR 261cfb65; plain + category lists 15-23 s -> 0.14-0.37 s; verified by hand",
+        "productionSafe":  true,
+        "testResults":  "manual",
+        "deployStatus":  "deployed"
+    },
+    {
+        "buildNumber":  283,
+        "dateCreated":  "2026-12-02T22:41:00+00:00",
+        "repoCommit":  "e826f91f761944e522a6c8c25a78ec5f262dca8c",
+        "repoBranch":  "main",
+        "note":  "Country article lists part 2: migration 026 (loose index scan for distinct_publisher), api GHCR 735c9511; all country article lists 0.14-0.46 s (were 5-39 s); verified by hand",
+        "productionSafe":  true,
+        "testResults":  "manual",
+        "deployStatus":  "deployed"
     }
 ]

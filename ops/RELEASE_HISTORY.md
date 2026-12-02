@@ -2241,3 +2241,27 @@ here automatically. See `KNOWN_GOOD_BUILDS.json` for the machine-readable regist
 - **Production-safe**: Yes
 - **Note**: CR-2026-11-25-06 part 2b: /youtube in 9 languages, Arabic RTL, migration 022 (GHCR 65460688/11118686/126798d7 from 7afd51f)
 
+## Build #281 — 2026-12-02 21:12
+
+- **Repo commit**: 51fce2d0 (main)
+- **Tests**: verified by hand (Test-Build.ps1 not run: needs BikoDC)
+- **Production-safe**: Yes
+- **Note**: OKE rolled forward to 51fce2d (DNS back on OCI, on-prem down): migrations 017-023, api/web/worker on GHCR 8d5b3a10/d237e938/7550486a, creator-agents CronJob, global+youtube agents unpaused; verified by hand (Test-Build.ps1 needs BikoDC)
+
+
+## Build #282 — 2026-12-02 22:23
+
+- **Repo commit**: 7e6466f0 (main)
+- **Tests**: verified by hand (Test-Build.ps1 not run: needs BikoDC)
+- **Production-safe**: Yes
+- **Note**: Country article lists part 1: migrations 024/025 (INCLUDE indexes), api GHCR 261cfb65; plain + category lists 15-23 s -> 0.14-0.37 s; verified by hand
+
+
+## Build #283 — 2026-12-02 22:41
+
+- **Repo commit**: e826f91f (main)
+- **Tests**: verified by hand (Test-Build.ps1 not run: needs BikoDC)
+- **Production-safe**: Yes
+- **Note**: Country article lists part 2: migration 026 (loose index scan for distinct_publisher), api GHCR 735c9511; all country article lists 0.14-0.46 s (were 5-39 s); verified by hand
+
+
