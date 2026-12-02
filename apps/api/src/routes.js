@@ -269,7 +269,45 @@ async function routes(fastify) {
       return rows.map(withCleanHeadline);
     }
 
-    // One article per publisher, newest publishers first. Every publisher in the country's newest
+    // One article per publisher, whole country (no category): walk the country's publishers through
+    // idx_articles_country_publisher_published (migration 026) one index probe at a time (a "loose index scan" - most
+    // countries have under 25 publishers), take each one's newest article with one more probe, and fetch only the
+    // page's rows. Exact, and independent of how many publishers are active: the window below fell back to the full
+    // scan for every country with fewer than limit + offset publishers in its newest articles (France: 7 publishers).
+    if (!category) {
+      const { rows } = await pool.query(
+        `WITH RECURSIVE pubs AS (
+           (SELECT a.publisher_id FROM articles a
+            WHERE a.country_id = (SELECT id FROM countries WHERE iso_code = $1)
+            ORDER BY a.publisher_id LIMIT 1)
+           UNION ALL
+           SELECT (SELECT a.publisher_id FROM articles a
+                   WHERE a.country_id = (SELECT id FROM countries WHERE iso_code = $1) AND a.publisher_id > pubs.publisher_id
+                   ORDER BY a.publisher_id LIMIT 1)
+           FROM pubs WHERE pubs.publisher_id IS NOT NULL
+         ), picks AS (
+           SELECT n.id, n.published_at FROM pubs
+           CROSS JOIN LATERAL (
+             SELECT a.id, a.published_at FROM articles a
+             WHERE a.country_id = (SELECT id FROM countries WHERE iso_code = $1) AND a.publisher_id = pubs.publisher_id
+             ORDER BY a.published_at DESC NULLS LAST LIMIT 1
+           ) n
+           WHERE pubs.publisher_id IS NOT NULL
+         ), page AS (
+           SELECT id FROM picks ORDER BY published_at DESC NULLS LAST LIMIT ${pLimit} OFFSET ${pOffset}
+         )
+         SELECT ${ARTICLE_LIST_COLUMNS}
+         FROM page
+         JOIN articles a ON a.id = page.id
+         JOIN publishers p ON p.id = a.publisher_id
+         LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
+         ORDER BY a.published_at DESC NULLS LAST`,
+        params
+      );
+      return rows.map(withCleanHeadline);
+    }
+
+    // One article per publisher within a category. Every publisher in the country's newest
     // DISTINCT_PUBLISHER_WINDOW articles has its own newest article among them, and any publisher outside the window
     // is older than all of them - so when the window yields enough publishers for limit + offset the answer is exact.
     // Only when it doesn't (a full window held fewer publishers than asked) does the old full-country query run.
