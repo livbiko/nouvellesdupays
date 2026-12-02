@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import CountryPanel from '@/components/CountryPanel';
 import VideoPanel from '@/components/VideoPanel';
-import { api, FACEBOOK_MENU_MIN } from '@/lib/api';
+import { api } from '@/lib/api';
 import { detectVisitorCountry, getSavedCountry, saveCountry } from '@/lib/geo';
 import { track } from '@/lib/tracking';
 import type { Country } from '@/lib/types';
@@ -28,12 +28,6 @@ export default function Home() {
   // phone-sized screens.
   const [mobileView, setMobileView] = useState<'news' | 'videos'>('news');
   const geoRanFor = useRef<string | null>(null);
-  // CR-2026-11-27-01: the "Vidéos Facebook" link appears once the team has added FACEBOOK_MENU_MIN videos.
-  const [facebookShown, setFacebookShown] = useState(false);
-  useEffect(() => {
-    api.facebookTotal().then((n) => setFacebookShown(n >= FACEBOOK_MENU_MIN)).catch(() => {});
-  }, []);
-
   useEffect(() => {
     api.countries().then(setCountries).catch((err) => setError(err.message));
   }, []);
@@ -82,16 +76,20 @@ export default function Home() {
 
   return (
     <main className="relative flex-1 overflow-hidden">
-      <header className="absolute top-0 left-0 z-10 p-6 pointer-events-none">
+      {/* 2026-12-02: with a country selected the video panel (fixed, 350px, md and up) covers the top-left corner, which
+          hid the title and most of the links; the header then starts beside it and stops before the country panel
+          (390px), and the links wrap if that space is narrow. */}
+      <header className={`absolute top-0 left-0 z-10 p-6 pointer-events-none ${selectedIso ? 'md:left-[350px] md:right-[390px]' : ''}`}>
         <h1 className="text-xl font-bold tracking-tight">
           Nouvelles<span className="text-orange-500">Du</span>Pays
         </h1>
         <p className="text-neutral-400 text-sm mt-1">
           Cliquez sur un pays pour voir ses actualités
         </p>
-        <nav aria-label="Liens" className="hidden md:flex gap-3 mt-2 text-xs text-neutral-500 pointer-events-auto">
+        <nav aria-label="Liens" className="hidden md:flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-neutral-500 pointer-events-auto">
           <Link href="/youtube" className="hover:text-neutral-200">Vidéos</Link>
-          {facebookShown && <Link href="/facebook" className="hover:text-neutral-200">Vidéos Facebook</Link>}
+          {/* 2026-12-02: /facebook lists the media's Facebook pages, so it is linked always (was: from 20 videos). */}
+          <Link href="/facebook" className="hover:text-neutral-200">Facebook</Link>
           <Link href="/publishers" className="hover:text-neutral-200">Sources</Link>
           <Link href="/register-publisher" className="hover:text-neutral-200">Inscrire un média</Link>
           <Link href="/submit-video" className="hover:text-neutral-200">Proposer une vidéo</Link>
