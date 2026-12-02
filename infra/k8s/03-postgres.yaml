@@ -67,13 +67,21 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            # 2026-12-02: a memory-backed /dev/shm. The container default is 64 MB, too small for Postgres's dynamic
+            # shared memory: VACUUM (parallel index vacuum) failed with "could not resize shared memory segment ...
+            # No space left on device". It counts against the memory limit below.
+            - name: dshm
+              mountPath: /dev/shm
           resources:
+            # 2026-12-02: limit 1Gi -> 3Gi (request 256Mi -> 1Gi). At 1Gi the pod sat at 98% of its limit, almost all of
+            # it page cache, so the ~4 GB articles table was read from the (slow) block volume again and again; 3Gi
+            # also covers the 256Mi /dev/shm. Node has ~32 GB.
             requests:
               cpu: "250m"
-              memory: "256Mi"
+              memory: "1Gi"
             limits:
               cpu: "1"
-              memory: "1Gi"
+              memory: "3Gi"
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "nouvellesdupays"]
@@ -84,6 +92,11 @@ spec:
               command: ["pg_isready", "-U", "nouvellesdupays"]
             initialDelaySeconds: 15
             periodSeconds: 20
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -92,4 +105,6 @@ spec:
         storageClassName: oci-bv
         resources:
           requests:
+            # Live PVC is ~50 GB (expanded on OKE after this file was written); volumeClaimTemplates can't be changed on
+            # an existing StatefulSet, so this value only matters for a fresh install. Patch, don't re-apply, on OKE.
             storage: 10Gi
