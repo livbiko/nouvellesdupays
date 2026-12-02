@@ -241,8 +241,8 @@ async function routes(fastify) {
     // renders as no badge at all -- never a guess.
     //
     // 2026-12-02 (speed): the country id is resolved first (a scalar subquery, known before the scan) and the category
-    // is only in the WHERE when asked for, so Postgres walks idx_articles_country_published_nl /
-    // idx_articles_country_category_published_nl (migrations 024/025, same order as the ORDER BY) and stops at the
+    // is only in the WHERE when asked for, so Postgres walks idx_articles_country_published_inc /
+    // idx_articles_country_category_published_inc (migrations 024/025, same order as the ORDER BY) and stops at the
     // LIMIT. The old join on countries.iso_code read every article of the country and sorted them (France 15 s,
     // Nigeria 23 s on the OKE volume). Same rows, same order.
     const params = [iso];
@@ -273,22 +273,26 @@ async function routes(fastify) {
     // DISTINCT_PUBLISHER_WINDOW articles has its own newest article among them, and any publisher outside the window
     // is older than all of them - so when the window yields enough publishers for limit + offset the answer is exact.
     // Only when it doesn't (a full window held fewer publishers than asked) does the old full-country query run.
+    // The window reads only (id, publisher_id, published_at), which the 024/025 indexes carry (INCLUDE), so it is an
+    // index-only scan; just the page's own rows are fetched from the table. (Reading 2000 full rows took 57 s cold.)
     const { rows } = await pool.query(
       `WITH recent AS (
-         SELECT a.* FROM articles a
+         SELECT a.id, a.publisher_id, a.published_at FROM articles a
          WHERE ${where}
          ORDER BY a.published_at DESC NULLS LAST
          LIMIT ${DISTINCT_PUBLISHER_WINDOW}
+       ), picks AS (
+         SELECT DISTINCT ON (publisher_id) id, published_at FROM recent
+         ORDER BY publisher_id, published_at DESC NULLS LAST
+       ), page AS (
+         SELECT id FROM picks ORDER BY published_at DESC NULLS LAST LIMIT ${pLimit} OFFSET ${pOffset}
        )
-       SELECT one_per_publisher.*, (SELECT count(*) FROM recent)::int AS window_rows FROM (
-         SELECT DISTINCT ON (a.publisher_id) ${ARTICLE_LIST_COLUMNS}
-         FROM recent a
-         JOIN publishers p ON p.id = a.publisher_id
-         LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
-         ORDER BY a.publisher_id, a.published_at DESC NULLS LAST
-       ) one_per_publisher
-       ORDER BY published_at DESC NULLS LAST
-       LIMIT ${pLimit} OFFSET ${pOffset}`,
+       SELECT ${ARTICLE_LIST_COLUMNS}, (SELECT count(*) FROM recent)::int AS window_rows
+       FROM page
+       JOIN articles a ON a.id = page.id
+       JOIN publishers p ON p.id = a.publisher_id
+       LEFT JOIN editorial_profiles ep ON ep.publisher_id = p.id
+       ORDER BY a.published_at DESC NULLS LAST`,
       params
     );
     const windowFull = rows.length > 0 ? rows[0].window_rows >= DISTINCT_PUBLISHER_WINDOW : false;
