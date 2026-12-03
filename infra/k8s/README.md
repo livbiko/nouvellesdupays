@@ -49,3 +49,11 @@ Login at `https://nouvellesdupays.com/admin/login` with the printed `ADMIN_PASSW
 ## Analytics, Meta tracking, feed-less publishers, YouTube landing pages
 
 Migrations 011–013, the optional `META_ACCESS_TOKEN` / `META_TEST_EVENT_CODE` / `YOUTUBE_API_KEY` secret keys, the new configmap keys and the web pod's `API_INTERNAL_URL` are documented, with the exact rollout order, in `docs/ANALYTICS-TRACKING.md` §11 (deployment) and §12 (verifying Meta events).
+
+## Shared ingress-nginx controller settings (live-only, not managed by this repo)
+
+The ingress-nginx controller (namespace `ingress-nginx`, v1.11.3) is installed outside this repo and also serves bikocartridges.com. Settings changed by hand on 2026-12-03 that must be re-applied after a reinstall or upgrade:
+
+- ConfigMap `ingress-nginx-controller`: `allow-snippet-annotations: "false"` (keep), `global-allowed-response-headers: X-Content-Type-Options,X-Frame-Options,Referrer-Policy,Permissions-Policy,Content-Security-Policy`, `hide-headers: X-Powered-By`.
+- Deployment `ingress-nginx-controller`: 2 replicas (one per node).
+- After changing `global-allowed-response-headers`, restart the controller pods **before** adding a `custom-headers` annotation that uses it, or the controller returns 503 for that ingress. See ops/MAINTENANCE_LOG.md, 2026-12-03.
