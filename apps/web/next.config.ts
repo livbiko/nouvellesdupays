@@ -14,6 +14,29 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // The site asks for none of these (the visitor's country comes from an IP lookup, not the browser's location).
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  // 2026-12-03: Report-Only trial of a source allow-list - blocks nothing; browsers send what it WOULD block to
+  // /api/csp-report (apps/api/src/cspReport.js; read with `kubectl logs deploy/nouvellesdupays-api | grep
+  // csp-violation`). After a few days of reports, the sources really used go into the enforced policy above.
+  // 'unsafe-inline' for scripts: Next.js inline bootstrap scripts (no nonces yet); it still limits script hosts.
+  {
+    key: "Content-Security-Policy-Report-Only",
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://connect.facebook.net",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self' https://ipapi.co https://www.facebook.com",
+      "media-src 'self' blob:",
+      "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.facebook.com",
+      "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'self'",
+      "form-action 'self'",
+      "report-uri /api/csp-report",
+    ].join("; "),
+  },
 ];
 
 const nextConfig: NextConfig = {

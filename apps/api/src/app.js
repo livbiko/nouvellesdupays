@@ -3,6 +3,7 @@ const cors = require('@fastify/cors');
 const rateLimit = require('@fastify/rate-limit');
 const { getPool } = require('@nouvellesdupays/shared/src/db');
 const routes = require('./routes');
+const { registerCspReportRoute } = require('./cspReport');
 const { ALLOWED_ORIGINS } = require('./origins');
 
 // A direct call from the cluster pod network (10.42.0.0/16), without a proxy header. Uses the socket address, not
@@ -59,6 +60,8 @@ function buildApp(opts = {}) {
     allowList: (req) => isInClusterCall(req),
   });
   fastify.register(routes);
+  // 2026-12-03: CSP Report-Only trial reports (see cspReport.js).
+  fastify.register(async (f) => registerCspReportRoute(f));
 
   return fastify;
 }
