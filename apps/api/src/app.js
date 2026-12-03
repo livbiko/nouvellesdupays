@@ -22,6 +22,20 @@ function buildApp(opts = {}) {
   const fastify = Fastify({ logger: true, trustProxy: true, ...opts });
   fastify.pg = getPool();
 
+  // 2026-12-03: security headers on every API response (HSTS comes from the ingress). The API returns JSON and the
+  // admin-uploaded thumbnails only, so nothing may frame it or run from it; a header a route set itself is kept.
+  const SECURITY_HEADERS = {
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    'x-frame-options': 'DENY',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'cross-origin-resource-policy': 'same-site',
+  };
+  fastify.addHook('onSend', async (req, reply, payload) => {
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!reply.hasHeader(k)) reply.header(k, v);
+    return payload;
+  });
+
   fastify.register(cors, {
     origin: (origin, cb) => {
       // No Origin header means a non-browser request (curl, server-to-server,
