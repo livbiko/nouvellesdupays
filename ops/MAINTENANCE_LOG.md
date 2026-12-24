@@ -2759,3 +2759,9 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **Elsewhere the same day** (not this cluster): security headers on 225woyo.com (woyo-lb rule set `security_headers`) and livbiko.com/tekeche.com (nginx snippet on tekeche-standby/-standby2); woyo driver sign-up fixed (LB route + Brevo env); SPF/DMARC on 225woyo.com, bikocartridges.com, kendebabi.com; tekeche.com SPF repaired (split TXT string).
 - **Verify**: nouvellesdupays.com `/`, `/youtube`, `/facebook`, `/api/countries` 200 after every step; bikocartridges 12/12 requests 200 with headers, no X-Powered-By.
 - **Rollback**: `kubectl apply -f` the backup files above; `kubectl -n ingress-nginx scale deploy ingress-nginx-controller --replicas=1`.
+
+## 2026-12-24 18:07 UTC — Admin password reset on OKE production — ✅ SUCCESS
+- **Why**: owner could not find the admin password; only its scrypt hash is stored (unrecoverable by design).
+- **How**: new script `ops/scripts/reset-admin-password-oke.sh`, run in OCI Cloud Shell (ephemeral private network, tekeche-vcn / tekeche-private-subnet). Hash made inside the API pod with the site's own `hashPassword()` (stdin only), new random 32-byte `ADMIN_TOKEN_SECRET`, `nouvellesdupays-secrets` patched, `deploy/nouvellesdupays-api` restarted (2/2 rolled out).
+- **Verified**: live `/api/admin/login` wrong password → 401, new password → 200. Password given to the owner directly; not written to any file or log.
+- **Rollback**: Cloud Shell `~/ndp-win/admin-secret-before-20261224T180707Z.json` → `kubectl -n nouvellesdupays patch secret nouvellesdupays-secrets --type merge --patch-file <that file> && kubectl -n nouvellesdupays rollout restart deploy/nouvellesdupays-api`.
