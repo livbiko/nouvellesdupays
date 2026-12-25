@@ -1,7 +1,7 @@
-// POST /api/csp-report (2026-12-03): violation reports for the web pages' Content-Security-Policy-Report-Only trial
-// (apps/web/next.config.ts). Nothing is blocked by that policy; browsers only report what it would block. Each report
-// is written to the API log as one "csp-violation" line - read them with
-//   kubectl -n nouvellesdupays logs deploy/nouvellesdupays-api | grep csp-violation
+// POST /api/csp-report (2026-12-03): violation reports for the web pages' Content-Security-Policy
+// (apps/web/next.config.ts; a Report-Only trial until 2026-12-25, enforced since, so each report is now something a
+// browser actually BLOCKED). Each report is written to the API log as one "csp-violation" line - read them with
+//   kubectl -n nouvellesdupays logs -l app=nouvellesdupays-api --tail=-1 | grep csp-violation
 // Privacy: only the page path (no query string), the directive and the blocked origin + path are kept - never query
 // strings, which can carry search terms or tokens.
 
