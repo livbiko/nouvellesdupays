@@ -14,6 +14,17 @@ function isInClusterCall(req) {
   return /^10\.42\.\d{1,3}\.\d{1,3}$/.test(addr);
 }
 
+// The OKE ingress hides visitors' addresses, so every reader arrives as one of a few 10.x addresses. A limit of 100 a
+// minute would then be for all of them together, and a busy minute would refuse the news to everyone. Public reads
+// from such an address get a larger allowance, counted apart; writes, admin and /health keep the normal limits. If
+// the ingress starts passing real addresses, each reader is back to 100 without a change here.
+const READS_PER_SHARED_ADDRESS = 1200;
+function isSharedRead(req) {
+  return (req.method === 'GET' || req.method === 'HEAD')
+    && req.url.startsWith('/api/') && !req.url.startsWith('/api/admin')
+    && /^(::ffff:)?10\./.test(req.ip || '');
+}
+
 // Split out from index.js so tests can build a fully-configured instance
 // via fastify.inject() without binding a real port (the standard Fastify
 // testing pattern) -- index.js is the only thing that calls .listen().
@@ -52,7 +63,8 @@ function buildApp(opts = {}) {
     },
   });
   fastify.register(rateLimit, {
-    max: 100,
+    max: (req) => (isSharedRead(req) ? READS_PER_SHARED_ADDRESS : 100),
+    keyGenerator: (req) => (isSharedRead(req) ? `read:${req.ip}` : req.ip),
     timeWindow: '1 minute',
     // CR-2026-11-18-05: the web pods' server-side rendering calls the API inside the cluster (API_INTERNAL_URL);
     // those calls must not share one bucket for every reader. Public traffic always comes through the ingress, which
@@ -66,4 +78,4 @@ function buildApp(opts = {}) {
   return fastify;
 }
 
-module.exports = { buildApp, ALLOWED_ORIGINS, isInClusterCall };
+module.exports = { buildApp, ALLOWED_ORIGINS, isInClusterCall, READS_PER_SHARED_ADDRESS };
