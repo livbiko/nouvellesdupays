@@ -2765,3 +2765,10 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **How**: new script `ops/scripts/reset-admin-password-oke.sh`, run in OCI Cloud Shell (ephemeral private network, tekeche-vcn / tekeche-private-subnet). Hash made inside the API pod with the site's own `hashPassword()` (stdin only), new random 32-byte `ADMIN_TOKEN_SECRET`, `nouvellesdupays-secrets` patched, `deploy/nouvellesdupays-api` restarted (2/2 rolled out).
 - **Verified**: live `/api/admin/login` wrong password → 401, new password → 200. Password given to the owner directly; not written to any file or log.
 - **Rollback**: Cloud Shell `~/ndp-win/admin-secret-before-20261224T180707Z.json` → `kubectl -n nouvellesdupays patch secret nouvellesdupays-secrets --type merge --patch-file <that file> && kubectl -n nouvellesdupays rollout restart deploy/nouvellesdupays-api`.
+
+## 2026-12-27 20:3x UTC (APPROVED) — contact@nouvellesdupays.com forwards to the owner's Gmail (DNS, HIGH)
+
+- **Why**: Google Play asks news apps for a contact email or phone number; the owner chose contact@nouvellesdupays.com. Until now only `invitation@` was forwarded.
+- **Change** (OCI CLI rrset patch, ADD only, TTL 300): one more TXT `forward-email=contact:<same Gmail as invitation@>`. The existing TXT and MX records are unchanged.
+- **Verify**: record public via the OCI name server, 8.8.8.8 and 1.1.1.1; site 200. Delivery still to be confirmed by a test message.
+- **Rollback**: OCI CLI rrset patch, REMOVE that one TXT record.
