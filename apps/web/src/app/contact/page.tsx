@@ -35,6 +35,8 @@ export default function ContactPage() {
         <Link href="/" className="text-sm text-neutral-400 hover:text-neutral-200">← Retour</Link>
         <h1 className="text-2xl font-bold tracking-tight mt-4">Contact</h1>
         <p className="text-neutral-400 text-sm mt-2">Partenariat, signalement, données personnelles : écrivez-nous.</p>
+        <p className="text-neutral-300 text-sm mt-2">Par email : <a href="mailto:contact@nouvellesdupays.com" className="underline">contact@nouvellesdupays.com</a>, ou avec ce formulaire.</p>
+        <p className="text-neutral-400 text-sm mt-2">NouvellesDuPays est édité par LIVBIKO LIMITED.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Honeypot value={hp} onChange={setHp} />
           <Field id="ct-name" label="Nom" required><input id="ct-name" required maxLength={120} autoComplete="name" value={form.name} onChange={set('name')} className={inputClass} /></Field>

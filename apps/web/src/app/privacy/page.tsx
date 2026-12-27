@@ -21,8 +21,10 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-neutral-100">Responsable</h2>
           <p>
-            Livbiko est responsable du site nouvellesdupays.com, de l’application NouvellesDuPays et des données décrites
-            sur cette page. Pour nous écrire, utilisez la <Link href="/contact" className="underline">page contact</Link>.
+            LIVBIKO LIMITED est responsable du site nouvellesdupays.com, de l’application NouvellesDuPays et des données
+            décrites sur cette page. Pour nous écrire :{' '}
+            <a href="mailto:contact@nouvellesdupays.com" className="underline">contact@nouvellesdupays.com</a>
+            {' '}ou la <Link href="/contact" className="underline">page contact</Link>.
           </p>
         </section>
 
@@ -103,7 +105,9 @@ export default function PrivacyPage() {
             <li>Articles, videos and pages of our website open in your browser or the YouTube app, under their own privacy rules.</li>
           </ul>
           <p>
-            Livbiko is responsible for the app and for this data. For any request about your data, use the <Link href="/contact" className="underline">contact page</Link>.
+            LIVBIKO LIMITED is responsible for the app and for this data. For any request about your data, write to{' '}
+            <a href="mailto:contact@nouvellesdupays.com" className="underline">contact@nouvellesdupays.com</a>
+            {' '}or use the <Link href="/contact" className="underline">contact page</Link>.
           </p>
         </section>
       </article>
