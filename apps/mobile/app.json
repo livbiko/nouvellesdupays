@@ -33,7 +33,15 @@
       "expo-web-browser",
       "expo-localization",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "scheme": "nouvellesdupays",
     "backgroundColor": "#0a0a0a",
