@@ -2770,5 +2770,5 @@ User asked for a plan to register outlets that have no RSS at all, common across
 
 - **Why**: Google Play asks news apps for a contact email or phone number; the owner chose contact@nouvellesdupays.com. Until now only `invitation@` was forwarded.
 - **Change** (OCI CLI rrset patch, ADD only, TTL 300): one more TXT `forward-email=contact:<same Gmail as invitation@>`. The existing TXT and MX records are unchanged.
-- **Verify**: record public via the OCI name server, 8.8.8.8 and 1.1.1.1; site 200. Delivery still to be confirmed by a test message.
+- **Verify**: record public via the OCI name server, 8.8.8.8 and 1.1.1.1; site 200. A test message to contact@ arrived in the owner's Gmail (owner confirmed).
 - **Rollback**: OCI CLI rrset patch, REMOVE that one TXT record.
