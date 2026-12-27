@@ -22,6 +22,7 @@ export default function TabLayout() {
           key={name} name={name}
           options={{
             title: t(title),
+            headerShown: name !== 'countries', // the globe has its own title
             tabBarIcon: ({ focused }) => <Ionicons name={(focused ? icon : `${icon}-outline`) as IconName} size={24} color={focused ? c.accent : c.soft} />,
           }}
         />

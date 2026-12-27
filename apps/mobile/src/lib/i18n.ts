@@ -20,7 +20,7 @@ const strings = {
     privacy: 'Confidentialité', contact: 'Nous contacter', openFailed: 'Impossible d’ouvrir ce lien.',
     aboutText: 'NouvellesDuPays rassemble les titres des médias du monde entier. Chaque article s’ouvre sur le site du média qui l’a publié.',
     dataText: 'Votre pays, votre langue et vos articles enregistrés restent sur ce téléphone.',
-    back: 'Retour', zoomIn: 'Agrandir', zoomOut: 'Réduire',
+    back: 'Retour', globeIntro: 'Touchez un pays pour voir ses actualités',
     globe: 'Globe terrestre. Tous les pays sont aussi dans la liste ci-dessous.',
   },
   en: {
@@ -39,7 +39,7 @@ const strings = {
     privacy: 'Privacy', contact: 'Contact us', openFailed: 'Couldn’t open this link.',
     aboutText: 'NouvellesDuPays gathers headlines from media around the world. Each article opens on the website of the outlet that published it.',
     dataText: 'Your country, language and saved articles stay on this phone.',
-    back: 'Back', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+    back: 'Back', globeIntro: 'Tap a country to see its news',
     globe: 'Globe. Every country is also in the list below.',
   },
 } satisfies Record<Lang, Record<string, string>>;

@@ -1,115 +1,73 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { drag, outline, prepare, quickOutline, tap, visible, zoomTo, type Place, type Shape, type View as Camera } from '../lib/globe';
-import { useStore } from '../lib/store';
-import { c } from '../lib/theme';
-import type { Country } from '../lib/types';
-import world from '../lib/world.json';
-import coarseWorld from '../lib/worldCoarse.json';
-import { IconButton } from './ui';
+'use dom';
 
-const shapes = world as Shape[];
-/** A fifth of the points, drawn while the globe turns so that it keeps up with the finger on slower phones. */
-const coarse = prepare(coarseWorld as Shape[]);
-const HEIGHT = 320;
-const RADIUS = 148;
+import type { DOMProps } from 'expo/dom';
+import { useEffect, useRef, useState } from 'react';
+import GlobeGL, { type GlobeMethods } from 'react-globe.gl';
+import earthNight from '../lib/earthNight';
+import { CLOSEST, facing, pick, type Place } from '../lib/globe';
 
-/** Drawn on the phone from outlines in the app: no texture to download, and nothing moves unless the reader turns it. */
-export function Globe({ countries, onOpen }: { countries: Country[]; onOpen: (iso: string) => void }) {
-  const { t, country } = useStore();
-  const { width } = useWindowDimensions();
-  const places = useMemo<Place[]>(() => countries.map((x) => ({ iso: x.iso_code, lng: x.lng, lat: x.lat })), [countries]);
-  const [camera, setCamera] = useState<Camera>({ lng: 10, lat: 5, zoom: 1 });
+// The website's globe (apps/web/src/components/Globe.tsx): same library, picture, colours and rotation. It runs in a web
+// view. What differs is for fingers: a tap near a dot counts, and where dots crowd together the globe comes closer first.
+const START = { lat: 5, lng: 10, altitude: 1.75 };
 
-  // Starts on the reader's country, and goes back to it when they choose another one.
-  const home = places.find((p) => p.iso === country);
+export default function Globe({ places, selected, active, onOpen, onReady }: {
+  places: Place[]; selected: string; active: boolean; onOpen: (iso: string) => Promise<void>; onReady: () => Promise<void>; dom?: DOMProps;
+}) {
+  const ref = useRef<GlobeMethods | undefined>(undefined);
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
-    if (home) setCamera({ lng: home.lng, lat: home.lat, zoom: 1 });
-  }, [home?.iso]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Fingers report faster than the screen draws: keep the newest position and draw it once per frame.
-  const latest = useRef({ camera, places, width, onOpen });
-  latest.current = { ...latest.current, places, width, onOpen };
-  useEffect(() => { latest.current.camera = camera; }, [camera]);
-  const [moving, setMoving] = useState(false);
-  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const frame = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
-    if (settle.current) clearTimeout(settle.current);
+    document.documentElement.style.cssText = document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#0a0a0a;touch-action:none;-webkit-tap-highlight-color:transparent';
+    const resize = () => { if (window.innerWidth && window.innerHeight) setSize({ width: window.innerWidth, height: window.innerHeight }); };
+    window.addEventListener('resize', resize);
+    resize();
+    return () => window.removeEventListener('resize', resize);
   }, []);
 
-  const [pan] = useState(() => {
-    let last = { x: 0, y: 0, spread: 0 };
-    let moved = false;
-    const move = (next: Camera) => {
-      latest.current.camera = next;
-      setMoving(true);
-      if (settle.current) clearTimeout(settle.current);
-      settle.current = setTimeout(() => setMoving(false), 160);
-      frame.current ??= requestAnimationFrame(() => { frame.current = null; setCamera(latest.current.camera); });
-    };
-    return PanResponder.create({
-      // Outside the disc, a finger scrolls the list as usual.
-      onStartShouldSetPanResponder: ({ nativeEvent: e }) =>
-        Math.hypot(e.locationX - latest.current.width / 2, e.locationY - HEIGHT / 2) <= RADIUS * latest.current.camera.zoom,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => { last = { x: 0, y: 0, spread: 0 }; moved = false; },
-      onPanResponderMove: ({ nativeEvent: e }, g) => {
-        const { camera: now } = latest.current;
-        const [a, b] = e.touches;
-        const spread = a && b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
-        if (spread) {
-          moved = true;
-          if (last.spread) move(zoomTo(now, now.zoom * (spread / last.spread)));
-        } else if (moved || Math.hypot(g.dx, g.dy) > 6) {
-          // After a pinch, the finger that stays starts from where it is, without a jump.
-          if (!last.spread) move(drag(now, g.dx - last.x, g.dy - last.y, RADIUS));
-          moved = true;
-        }
-        last = { x: g.dx, y: g.dy, spread };
-      },
-      onPanResponderRelease: ({ nativeEvent: e }) => {
-        if (moved) return;
-        const now = latest.current;
-        const hit = tap(e.locationX, e.locationY, shapes, now.places, now.camera, now.width, HEIGHT, RADIUS);
-        if (hit && 'open' in hit) now.onOpen(hit.open);
-        else if (hit) move(hit.zoom);
-      },
-    });
-  });
+  // Off screen it stops drawing, to save the battery; coming back starts from the whole globe again.
+  useEffect(() => {
+    const globe = ref.current;
+    if (!globe || !ready) return;
+    if (!active) { globe.pauseAnimation(); return; }
+    globe.resumeAnimation();
+    const controls = globe.controls();
+    controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    controls.autoRotateSpeed = 0.4;
+    controls.enablePan = false;
+    globe.pointOfView({ ...globe.pointOfView(), altitude: START.altitude }, 600);
+  }, [active, ready]);
 
-  const land = useMemo(() => (moving ? quickOutline(coarse, camera, width, HEIGHT, RADIUS) : outline(shapes, camera, width, HEIGHT, RADIUS)), [camera, width, moving]);
-  const own = useMemo(() => {
-    const exact = shapes.filter((x) => x.iso === country);
-    return { exact, quick: prepare(exact) };
-  }, [country]);
-  const mine = useMemo(() => (moving ? quickOutline(own.quick, camera, width, HEIGHT, RADIUS) : outline(own.exact, camera, width, HEIGHT, RADIUS)), [camera, width, moving, own]);
-  const dots = useMemo(() => {
-    const r = Math.min(4, 1.6 + camera.zoom * 0.4);
-    return visible(places, camera, width, HEIGHT, RADIUS)
-      .map(({ x, y }) => `M${(x - r).toFixed(1)},${y.toFixed(1)}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`).join('');
-  }, [places, camera, width]);
+  function onTap(event: MouseEvent) {
+    const globe = ref.current;
+    if (!globe) return;
+    const camera = globe.pointOfView();
+    const box = globe.renderer().domElement.getBoundingClientRect();
+    const dots = places.filter((p) => facing(p, camera)).map((p) => ({ iso: p.iso, ...globe.getScreenCoords(p.lat, p.lng, 0.01) }));
+    const x = event.clientX - box.left, y = event.clientY - box.top;
+    const hit = pick(dots, x, y, camera.altitude);
+    if (!hit) return;
+    globe.controls().autoRotate = false;
+    if (hit === 'closer') {
+      const at = globe.toGlobeCoords(x, y) ?? camera;
+      globe.pointOfView({ lat: at.lat, lng: at.lng, altitude: Math.max(CLOSEST, camera.altitude / 2.5) }, 600);
+      return;
+    }
+    const place = places.find((p) => p.iso === hit.open);
+    if (place) globe.pointOfView({ lat: place.lat, lng: place.lng, altitude: Math.min(camera.altitude, 1.5) }, 500);
+    setTimeout(() => onOpen(hit.open), 450);
+  }
 
   return (
-    <View style={{ height: HEIGHT }}>
-      <View {...pan.panHandlers} style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={t('globe')}>
-        <Svg width={width} height={HEIGHT} pointerEvents="none">
-          <Circle cx={width / 2} cy={HEIGHT / 2} r={RADIUS * camera.zoom} fill={c.card} stroke={c.line} />
-          <Path d={land} fill="#404040" stroke={c.bg} strokeWidth={0.7} />
-          <Path d={mine} fill={c.accent} fillOpacity={0.45} />
-          <Path d={dots} fill={c.accent} />
-        </Svg>
-      </View>
-      <View style={s.zoom}>
-        <IconButton icon="add" label={t('zoomIn')} onPress={() => setCamera((v) => zoomTo(v, v.zoom * 1.6))} />
-        <IconButton icon="remove" label={t('zoomOut')} onPress={() => setCamera((v) => zoomTo(v, v.zoom / 1.6))} />
-      </View>
-    </View>
+    <GlobeGL
+      ref={ref} width={size.width} height={size.height}
+      globeImageUrl={earthNight} backgroundColor="#0a0a0a"
+      onGlobeReady={() => { ref.current?.pointOfView(START, 0); setReady(true); onReady(); }}
+      pointsData={places} pointLat="lat" pointLng="lng" pointAltitude={0.01} pointsMerge={false}
+      pointColor={(p) => ((p as Place).iso === selected ? '#F4A825' : '#F4600A')}
+      pointRadius={(p) => ((p as Place).iso === selected ? 1 : 0.65)}
+      onPointClick={(_, event) => onTap(event)} onGlobeClick={(_, event) => onTap(event)}
+      showPointerCursor={false}
+    />
   );
 }
-
-const s = StyleSheet.create({
-  zoom: { position: 'absolute', right: 8, bottom: 0, borderRadius: 8, backgroundColor: c.card },
-});
