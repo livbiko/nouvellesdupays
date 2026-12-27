@@ -1,0 +1,92 @@
+import names from './countryNames.json';
+import { age, type Continent } from './util';
+
+export type Lang = 'fr' | 'en';
+
+const strings = {
+  fr: {
+    news: 'Actualités', countries: 'Pays', videos: 'Vidéos', saved: 'Enregistrés', settings: 'Réglages',
+    stories: 'Titrologie', media: 'Médias', byOutlet: 'La une de chaque média', allNews: 'Toutes les actualités', all: 'Tout',
+    storiesIntro: 'La même actualité, racontée par plusieurs médias.',
+    storiesEmpty: 'Aucune actualité couverte par plusieurs perspectives éditoriales ces dernières 48 heures.',
+    empty: 'Aucun article pour le moment.', emptyCategory: 'Aucun article dans cette rubrique.',
+    emptyMedia: 'Aucun média répertorié pour le moment.', emptyVideos: 'Aucune vidéo récente.',
+    emptySaved: 'Aucun article enregistré', emptySavedHint: 'Touchez le signet d’un article pour le retrouver ici.',
+    searchCountry: 'Rechercher un pays', noCountry: 'Aucun pays trouvé.',
+    offline: 'Impossible de charger. Vérifiez votre connexion.', stale: 'Hors connexion : dernières informations enregistrées.',
+    retry: 'Réessayer', save: 'Enregistrer', unsave: 'Retirer des enregistrés', share: 'Partager',
+    myCountry: 'Mon pays', setMyCountry: 'Choisir comme mon pays', isMyCountry: 'C’est mon pays', change: 'Changer',
+    world: 'Monde', language: 'Langue', auto: 'Automatique', about: 'À propos', website: 'Ouvrir le site',
+    privacy: 'Confidentialité', contact: 'Nous contacter', openFailed: 'Impossible d’ouvrir ce lien.',
+    aboutText: 'NouvellesDuPays rassemble les titres des médias du monde entier. Chaque article s’ouvre sur le site du média qui l’a publié.',
+    dataText: 'Votre pays, votre langue et vos articles enregistrés restent sur ce téléphone.',
+    back: 'Retour',
+  },
+  en: {
+    news: 'News', countries: 'Countries', videos: 'Videos', saved: 'Saved', settings: 'Settings',
+    stories: 'Compare', media: 'Media', byOutlet: 'Latest from each outlet', allNews: 'All news', all: 'All',
+    storiesIntro: 'The same story, told by different outlets.',
+    storiesEmpty: 'No story covered from several editorial perspectives in the last 48 hours.',
+    empty: 'No articles yet.', emptyCategory: 'No articles in this section.',
+    emptyMedia: 'No media listed yet.', emptyVideos: 'No recent videos.',
+    emptySaved: 'No saved articles', emptySavedHint: 'Tap an article’s bookmark to find it here.',
+    searchCountry: 'Search for a country', noCountry: 'No country found.',
+    offline: 'Couldn’t load. Check your connection.', stale: 'Offline: showing the last saved news.',
+    retry: 'Try again', save: 'Save', unsave: 'Remove from saved', share: 'Share',
+    myCountry: 'My country', setMyCountry: 'Make this my country', isMyCountry: 'This is my country', change: 'Change',
+    world: 'World', language: 'Language', auto: 'Automatic', about: 'About', website: 'Open the website',
+    privacy: 'Privacy', contact: 'Contact us', openFailed: 'Couldn’t open this link.',
+    aboutText: 'NouvellesDuPays gathers headlines from media around the world. Each article opens on the website of the outlet that published it.',
+    dataText: 'Your country, language and saved articles stay on this phone.',
+    back: 'Back',
+  },
+} satisfies Record<Lang, Record<string, string>>;
+
+export type Key = keyof (typeof strings)['fr'];
+export const translate = (lang: Lang, key: Key) => strings[lang][key];
+
+export const CATEGORIES = ['politics', 'business', 'sports', 'entertainment', 'health', 'technology'] as const;
+const categories: Record<Lang, Record<string, string>> = {
+  fr: { politics: 'Politique', business: 'Économie', sports: 'Sport', entertainment: 'Culture', health: 'Santé', technology: 'Technologie' },
+  en: { politics: 'Politics', business: 'Business', sports: 'Sport', entertainment: 'Culture', health: 'Health', technology: 'Technology' },
+};
+/** null for "other": the site never shows it as a section. */
+export const categoryName = (lang: Lang, key: string): string | null => categories[lang][key] ?? null;
+
+const continents: Record<Lang, Record<Continent, string>> = {
+  fr: { africa: 'Afrique', europe: 'Europe', americas: 'Amériques', middleEast: 'Moyen-Orient', asia: 'Asie', oceania: 'Océanie' },
+  en: { africa: 'Africa', europe: 'Europe', americas: 'Americas', middleEast: 'Middle East', asia: 'Asia', oceania: 'Oceania' },
+};
+export const continentName = (lang: Lang, key: Continent) => continents[lang][key];
+
+// Same public wording as the website's Titrologie.tsx.
+const tags: Record<Lang, Record<string, string>> = {
+  fr: {
+    public_state: 'Média public', government_aligned: 'Proche du gouvernement', party_aligned: 'Proche d’un parti',
+    opposition_aligned: 'Proche de l’opposition', independent: 'Indépendant', commercial_generalist: 'Commercial / généraliste',
+    editorially_mixed: 'Éditorialement mixte', specialist: 'Spécialisé',
+  },
+  en: {
+    public_state: 'Public media', government_aligned: 'Close to the government', party_aligned: 'Close to a party',
+    opposition_aligned: 'Close to the opposition', independent: 'Independent', commercial_generalist: 'Commercial / general',
+    editorially_mixed: 'Editorially mixed', specialist: 'Specialist',
+  },
+};
+export const tagName = (lang: Lang, tag: string | null): string | null => (tag ? tags[lang][tag] ?? null : null);
+
+export function countryName(lang: Lang, iso: string, name?: string | null): string {
+  return (names as Record<string, Record<Lang, string>>)[iso]?.[lang] ?? name ?? iso;
+}
+
+export function timeAgo(lang: Lang, iso: string | null | undefined): string | null {
+  const a = age(iso);
+  if (!a) return null;
+  const isFr = lang === 'fr';
+  switch (a.unit) {
+    case 'now': return isFr ? 'à l’instant' : 'just now';
+    case 'min': return isFr ? `il y a ${a.value} min` : `${a.value} min ago`;
+    case 'hour': return isFr ? `il y a ${a.value} h` : `${a.value} h ago`;
+    case 'day': return isFr ? `il y a ${a.value} j` : `${a.value} d ago`;
+    case 'date': return new Date(a.value).toLocaleDateString(isFr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+}

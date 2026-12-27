@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "NouvellesDuPays",
+    "slug": "nouvellesdupays",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nouvellesdupays.app"
+    },
+    "android": {
+      "package": "com.nouvellesdupays.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0a0a",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      "expo-localization",
+      "expo-image",
+      "expo-font"
+    ],
+    "scheme": "nouvellesdupays",
+    "backgroundColor": "#0a0a0a"
+  }
+}
