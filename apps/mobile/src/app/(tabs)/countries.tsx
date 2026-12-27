@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Globe } from '../../components/Globe';
 import { Flag, Heading, ListState, StaleNote } from '../../components/ui';
 import { paths, useApi } from '../../lib/api';
 import { continentName, countryName } from '../../lib/i18n';
@@ -8,6 +9,9 @@ import { useStore } from '../../lib/store';
 import { c } from '../../lib/theme';
 import type { Country } from '../../lib/types';
 import { continentOf, CONTINENTS, fold } from '../../lib/util';
+
+const NONE: Country[] = [];
+const open = (iso: string) => router.push({ pathname: '/country/[iso]', params: { iso } });
 
 export default function Countries() {
   const { t, lang, country } = useStore();
@@ -37,7 +41,7 @@ export default function Countries() {
         stickySectionHeadersEnabled={false} renderSectionHeader={({ section }) => <Heading>{section.title}</Heading>}
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => router.push({ pathname: '/country/[iso]', params: { iso: item.iso_code } })} accessibilityRole="button"
+            onPress={() => open(item.iso_code)} accessibilityRole="button"
             style={({ pressed }) => [s.row, pressed && { backgroundColor: c.card }]}
           >
             <Flag url={item.flag_url} size={32} />
@@ -45,6 +49,8 @@ export default function Countries() {
             {item.iso_code === country && <Text style={s.mine}>{t('myCountry')}</Text>}
           </Pressable>
         )}
+        // Makes way for the results while searching.
+        ListHeaderComponent={query ? undefined : <Globe countries={data ?? NONE} onOpen={open} />}
         ListEmptyComponent={<ListState loading={loading && !data} error={error} onRetry={reload} message={t('noCountry')} />}
       />
     </View>

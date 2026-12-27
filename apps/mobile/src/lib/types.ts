@@ -7,6 +7,8 @@ export interface Country {
   population: string | number | null;
   languages: string[];
   flag_url: string | null;
+  lat: number;
+  lng: number;
 }
 
 export interface Article {
