@@ -19,7 +19,8 @@
     "production": {
       "ios": {
         "appName": "NouvellesDuPays",
-        "language": "fr-FR"
+        "language": "fr-FR",
+        "ascAppId": "6852800782"
       }
     }
   }
