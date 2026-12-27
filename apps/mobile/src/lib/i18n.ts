@@ -21,6 +21,7 @@ const strings = {
     aboutText: 'NouvellesDuPays rassemble les titres des médias du monde entier. Chaque article s’ouvre sur le site du média qui l’a publié.',
     dataText: 'Votre pays, votre langue et vos articles enregistrés restent sur ce téléphone.',
     back: 'Retour', globeIntro: 'Touchez un pays pour voir ses actualités',
+    videosIntro: 'Les dernières vidéos des médias', savedIntro: 'Vos articles enregistrés',
     globe: 'Globe terrestre. Tous les pays sont aussi dans la liste ci-dessous.',
   },
   en: {
@@ -40,6 +41,7 @@ const strings = {
     aboutText: 'NouvellesDuPays gathers headlines from media around the world. Each article opens on the website of the outlet that published it.',
     dataText: 'Your country, language and saved articles stay on this phone.',
     back: 'Back', globeIntro: 'Tap a country to see its news',
+    videosIntro: 'The latest videos from the media', savedIntro: 'Your saved articles',
     globe: 'Globe. Every country is also in the list below.',
   },
 } satisfies Record<Lang, Record<string, string>>;

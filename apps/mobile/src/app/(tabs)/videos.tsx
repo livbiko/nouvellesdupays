@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { PageHeader } from '../../components/PageHeader';
 import { Chips, ListState, StaleNote } from '../../components/ui';
 import { paths, useApi } from '../../lib/api';
 import { countryName, timeAgo } from '../../lib/i18n';
@@ -17,6 +18,7 @@ export default function Videos() {
   const { data, loading, error, stale, reload } = useApi<{ items: Video[] }>(paths.videos(scope === 'mine' ? country : null));
   return (
     <View style={{ flex: 1 }}>
+      <PageHeader>{t('videosIntro')}</PageHeader>
       <Chips value={scope} onChange={setScope} items={[{ key: 'mine', label: countryName(lang, country) }, { key: 'world', label: t('world') }]} />
       <FlatList
         data={data?.items ?? []} keyExtractor={(v) => v.youtube_video_id} contentContainerStyle={{ paddingBottom: 16 }}

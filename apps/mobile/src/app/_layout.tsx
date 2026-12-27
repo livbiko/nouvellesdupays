@@ -19,7 +19,7 @@ function Screens() {
   return (
     <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: t('back') }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="country/[iso]" />
+      <Stack.Screen name="country/[iso]" options={{ headerShown: false }} />
     </Stack>
   );
 }

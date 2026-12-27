@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Globe from '../../components/Globe';
+import { PageHeader } from '../../components/PageHeader';
 import { Flag, Heading, ListState, StaleNote } from '../../components/ui';
 import { paths, useApi } from '../../lib/api';
 import { continentName, countryName } from '../../lib/i18n';
@@ -43,10 +44,7 @@ export default function Countries() {
     <>
       {/* Folded away, not removed, while searching: starting the globe again takes a moment. */}
       <View style={searching && s.folded}>
-        <View style={s.title}>
-          <Text style={s.brand} accessibilityRole="header">Nouvelles<Text style={{ color: c.accent }}>Du</Text>Pays</Text>
-          <Text style={s.intro}>{t('globeIntro')}</Text>
-        </View>
+        <PageHeader plain>{t('globeIntro')}</PageHeader>
         <View style={{ height: Math.min(width, height * 0.48) }} accessible accessibilityRole="image" accessibilityLabel={t('globe')}>
           {places.length > 0 && (
             <Globe
@@ -67,7 +65,7 @@ export default function Countries() {
   );
 
   return (
-    <View style={{ flex: 1, paddingTop: insets.top }}>
+    <View style={{ flex: 1, paddingTop: searching ? insets.top : 0 }}>
       <SectionList
         sections={sections} keyExtractor={(x) => x.iso_code} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         stickySectionHeadersEnabled={false} renderSectionHeader={({ section }) => <Heading>{section.title}</Heading>}
@@ -90,9 +88,6 @@ export default function Countries() {
 
 const s = StyleSheet.create({
   folded: { height: 0, overflow: 'hidden' },
-  title: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 4 },
-  brand: { color: c.text, fontSize: 24, fontWeight: '700' },
-  intro: { color: c.soft, fontSize: 15 },
   web: { flex: 1, backgroundColor: c.bg },
   search: { margin: 16, marginBottom: 4, minHeight: 48, paddingHorizontal: 14, borderRadius: 8, backgroundColor: c.card, color: c.text, fontSize: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingHorizontal: 16 },

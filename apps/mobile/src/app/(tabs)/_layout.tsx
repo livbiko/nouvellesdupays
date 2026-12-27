@@ -16,13 +16,12 @@ const TABS: { name: string; title: Key; icon: IconName }[] = [
 export default function TabLayout() {
   const { t } = useStore();
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.soft, headerShadowVisible: false, tabBarHideOnKeyboard: true, tabBarAllowFontScaling: false }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.soft, headerShown: false, tabBarHideOnKeyboard: true, tabBarAllowFontScaling: false }}>
       {TABS.map(({ name, title, icon }) => (
         <Tabs.Screen
           key={name} name={name}
           options={{
             title: t(title),
-            headerShown: name !== 'countries', // the globe has its own title
             tabBarIcon: ({ focused }) => <Ionicons name={(focused ? icon : `${icon}-outline`) as IconName} size={24} color={focused ? c.accent : c.soft} />,
           }}
         />
