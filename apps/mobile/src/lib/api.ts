@@ -4,6 +4,7 @@ import type { Article } from './types';
 import { touch } from './util';
 
 export const SITE = 'https://nouvellesdupays.com';
+export const EMAIL = 'contact@nouvellesdupays.com';
 const TIMEOUT_MS = 20_000;
 const CACHE = 'cache:';
 const CACHE_ORDER = 'cache-order';

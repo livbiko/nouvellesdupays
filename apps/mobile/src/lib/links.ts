@@ -25,6 +25,11 @@ export async function openOutside(url: string, failed: string) {
   }
 }
 
+/** Without a mail app, shows the address so that the reader can still write to it. */
+export function openMail(address: string) {
+  Linking.openURL(`mailto:${address}`).catch(() => Alert.alert(address));
+}
+
 export function shareLink(title: string, url: string) {
   const safe = safeUrl(url);
   if (safe) Share.share({ message: `${title}\n${safe}` }).catch(() => {});

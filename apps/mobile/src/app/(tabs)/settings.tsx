@@ -4,9 +4,9 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { PageHeader } from '../../components/PageHeader';
 import { Chips, Heading, type IconName } from '../../components/ui';
-import { SITE } from '../../lib/api';
+import { EMAIL, SITE } from '../../lib/api';
 import { countryName, type Lang } from '../../lib/i18n';
-import { openPage } from '../../lib/links';
+import { openMail, openPage } from '../../lib/links';
 import { useStore } from '../../lib/store';
 import { c } from '../../lib/theme';
 
@@ -27,9 +27,11 @@ export default function Settings() {
         <Heading>{t('about')}</Heading>
         <Text style={s.text}>{t('aboutText')}</Text>
         <Text style={s.text}>{t('dataText')}</Text>
-        <Row label={t('website')} icon="open-outline" onPress={page('/')} />
+        <Text style={s.text}>{t('publisher')}</Text>
+      <Row label={t('website')} icon="open-outline" onPress={page('/')} />
         <Row label={t('privacy')} icon="open-outline" onPress={page('/privacy')} />
         <Row label={t('contact')} icon="open-outline" onPress={page('/contact')} />
+      <Row label={EMAIL} icon="mail-outline" onPress={() => openMail(EMAIL)} />
         <Text style={s.text}>{`Version ${Constants.expoConfig?.version ?? ''}`}</Text>
       </ScrollView>
     </>
