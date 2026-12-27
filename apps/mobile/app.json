@@ -8,7 +8,10 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nouvellesdupays.app"
+      "bundleIdentifier": "com.nouvellesdupays.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.nouvellesdupays.app",
@@ -33,6 +36,12 @@
       "expo-font"
     ],
     "scheme": "nouvellesdupays",
-    "backgroundColor": "#0a0a0a"
+    "backgroundColor": "#0a0a0a",
+    "extra": {
+      "eas": {
+        "projectId": "df789973-af99-46fe-b8c4-0c886dd9bede"
+      }
+    },
+    "owner": "livbiko"
   }
 }
