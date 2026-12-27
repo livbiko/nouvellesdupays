@@ -1,7 +1,26 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote", "promptToConfigurePushNotifications": false },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote",
+    "promptToConfigurePushNotifications": false
+  },
   "build": {
-    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
-    "production": { "autoIncrement": true }
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appName": "NouvellesDuPays",
+        "language": "fr-FR"
+      }
+    }
   }
 }
