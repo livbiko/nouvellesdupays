@@ -83,7 +83,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-1">
             <li>Votre pays, votre langue, vos articles enregistrés et les dernières listes consultées sont gardés sur votre téléphone. Désinstaller l’application les efface.</li>
             <li>Au premier lancement, le pays proposé vient de la région réglée sur votre téléphone, pas de votre position.</li>
-            <li>Pour afficher les actualités, l’application demande à nos serveurs celles du pays que vous consultez. Comme pour tout service en ligne, ils reçoivent votre adresse IP, qui peut figurer dans leurs journaux techniques.</li>
+            <li>Pour afficher les actualités, l’application demande à nos serveurs celles du pays que vous consultez. Comme pour tout service en ligne, ils reçoivent votre adresse IP, qui peut figurer dans leurs journaux techniques. Les plus anciens sont effacés automatiquement, en général après une dizaine de jours.</li>
             <li>Les drapeaux (flagcdn.com), les photos des articles (sites des médias) et les images des vidéos (YouTube) sont chargés depuis ces services, qui reçoivent aussi votre adresse IP.</li>
             <li>Les articles, les vidéos et les pages de notre site s’ouvrent dans votre navigateur ou dans l’application YouTube, avec leurs propres règles de confidentialité.</li>
           </ul>
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-1">
             <li>Your country, language, saved articles and the last lists you viewed are kept on your phone. Uninstalling the app erases them.</li>
             <li>On first launch, the suggested country comes from the region set on your phone, not from your location.</li>
-            <li>To show the news, the app asks our servers for the country you are viewing. As with any online service, they receive your IP address, which may appear in their technical logs.</li>
+            <li>To show the news, the app asks our servers for the country you are viewing. As with any online service, they receive your IP address, which may appear in their technical logs. The oldest logs are erased automatically, usually after about ten days.</li>
             <li>Flags (flagcdn.com), article photos (the outlets’ websites) and video pictures (YouTube) are loaded from those services, which also receive your IP address.</li>
             <li>Articles, videos and pages of our website open in your browser or the YouTube app, under their own privacy rules.</li>
           </ul>
