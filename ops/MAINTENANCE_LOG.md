@@ -2772,3 +2772,11 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **Change** (OCI CLI rrset patch, ADD only, TTL 300): one more TXT `forward-email=contact:<same Gmail as invitation@>`. The existing TXT and MX records are unchanged.
 - **Verify**: record public via the OCI name server, 8.8.8.8 and 1.1.1.1; site 200. A test message to contact@ arrived in the owner's Gmail (owner confirmed).
 - **Rollback**: OCI CLI rrset patch, REMOVE that one TXT record.
+
+## 2026-12-28 20:00–20:06 UTC (APPROVED) — OKE nightly rollout: failed run redone by hand, schedule moved to 04:43 UTC
+
+- **Found**: the 04:40 UTC run failed (job `nouvellesdupays-image-rollout-29973880`): `ndp-migrate-4626efc4e365` stopped on a Postgres deadlock, so nothing was rolled out and the 12-27 changes (privacy, contact, read limit) were not live. Likely cause: the worker (`*/5`) starts in the same minute; the other side of the deadlock was not looked up in the Postgres log.
+- **Redone**: job `ndp-image-rollout-1228`, created from the CronJob once the 20:00 worker run had ended. Migrations complete; api `77289887…`, web `3d07d6a6…`, worker CronJobs `55b47411…`.
+- **Verified**: `/api/countries` limit 1200 (was 100); `/privacy` and `/contact` show LIVBIKO LIMITED and contact@nouvellesdupays.com; home, /youtube, /facebook and article lists 200.
+- **Change**: CronJob schedule `40 4 * * *` -> `43 4 * * *` (live patch + `infra/k8s/20-image-rollout-cronjob.yaml`). The last worker runs took 35-107 s, so 04:43 falls between two of them.
+- **Rollback**: `kubectl -n nouvellesdupays patch cronjob nouvellesdupays-image-rollout -p '{"spec":{"schedule":"40 4 * * *"}}'`.
