@@ -1,16 +1,21 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Globe from '../../../components/Globe';
 import { PageHeader } from '../../../components/PageHeader';
-import { Flag, Heading, ListState, StaleNote } from '../../../components/ui';
+import { Flag, Heading, LinkRow, ListState, StaleNote } from '../../../components/ui';
 import { paths, useApi } from '../../../lib/api';
 import { continentName, countryName } from '../../../lib/i18n';
 import { useStore } from '../../../lib/store';
 import { c } from '../../../lib/theme';
 import type { Country } from '../../../lib/types';
 import { continentOf, CONTINENTS, fold } from '../../../lib/util';
+
+// The globe as it looks when it starts, shown while the real one loads. Taken from the app's own screen.
+const STILL = require('../../../../assets/globe-still.jpg');
 
 const open = (iso: string) => router.push({ pathname: '/countries/[iso]', params: { iso } });
 const openFromGlobe = async (iso: string) => open(iso);
@@ -20,10 +25,19 @@ export default function Countries() {
   const { data, loading, error, stale, reload } = useApi<Country[]>(paths.countries);
   const [query, setQuery] = useState('');
   const [globeReady, setGlobeReady] = useState(false);
+  const [startGlobe, setStartGlobe] = useState(false);
   const focused = useIsFocused();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const searching = query.length > 0;
+
+  // Starting the web view holds up the phone for a moment: let the page appear first.
+  const listed = !!data;
+  useEffect(() => {
+    if (!focused || !listed) return;
+    const timer = setTimeout(() => setStartGlobe(true), 400);
+    return () => clearTimeout(timer);
+  }, [focused, listed]);
 
   const places = useMemo(
     () => (data ?? []).map((x) => ({ iso: x.iso_code, name: countryName(lang, x.iso_code, x.name), lat: x.lat, lng: x.lng })), [data, lang],
@@ -39,21 +53,25 @@ export default function Countries() {
       .filter((x) => x.data.length > 0);
   }, [data, query, lang]);
 
-  const loadingGlobe = places.length > 0 && <ActivityIndicator color={c.accent} size="large" style={StyleSheet.absoluteFill} pointerEvents="none" />;
   const header = (
     <>
       {/* Folded away, not removed, while searching: starting the globe again takes a moment. */}
       <View style={searching && s.folded}>
         <PageHeader plain>{t('globeIntro')}</PageHeader>
         <View style={{ height: Math.min(width, height * 0.48) }} accessible accessibilityRole="image" accessibilityLabel={t('globe')}>
-          {places.length > 0 && (
+          {startGlobe && places.length > 0 && (
             <Globe
               places={places} selected={country} active={focused && !searching} onOpen={openFromGlobe}
               onReady={async () => setGlobeReady(true)}
               dom={{ style: s.web, scrollEnabled: false, bounces: false, overScrollMode: 'never', nestedScrollEnabled: true }}
             />
           )}
-          {!globeReady && loadingGlobe}
+          {!globeReady && (
+            <View style={[StyleSheet.absoluteFill, s.waiting]} pointerEvents="none">
+              <Image source={STILL} style={StyleSheet.absoluteFill} contentFit="contain" />
+              {!error && <ActivityIndicator color={c.accent} size="large" />}
+            </View>
+          )}
         </View>
       </View>
       <TextInput
@@ -61,6 +79,12 @@ export default function Countries() {
         placeholderTextColor={c.soft} selectionColor={c.accent} autoCorrect={false} clearButtonMode="while-editing" style={s.search}
       />
       {stale && <StaleNote />}
+      {!searching && (
+        <LinkRow
+          title={t('africaTitle')} detail={t('africaHint')} icon="chevron-forward" role="button" onPress={() => router.push('/countries/africa')}
+          left={<View style={s.africa}><Ionicons name="earth" size={20} color={c.accent} /></View>}
+        />
+      )}
     </>
   );
 
@@ -88,6 +112,8 @@ export default function Countries() {
 
 const s = StyleSheet.create({
   folded: { height: 0, overflow: 'hidden' },
+  waiting: { backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' },
+  africa: { width: 32, alignItems: 'center' },
   web: { flex: 1, backgroundColor: c.bg },
   search: { margin: 16, marginBottom: 4, minHeight: 48, paddingHorizontal: 14, borderRadius: 8, backgroundColor: c.card, color: c.text, fontSize: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingHorizontal: 16 },

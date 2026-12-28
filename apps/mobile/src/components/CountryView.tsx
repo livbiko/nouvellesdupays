@@ -1,45 +1,42 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { articlesPage, PAGE, paths, useApi } from '../lib/api';
 import { CATEGORIES, categoryName, tagName, timeAgo } from '../lib/i18n';
-import { openPage } from '../lib/links';
+import { openOutside, openPage } from '../lib/links';
 import { useStore } from '../lib/store';
 import { c } from '../lib/theme';
-import type { Article, Publisher, Story } from '../lib/types';
+import type { Article, FacebookPage, Publisher, Story } from '../lib/types';
 import { appendUnique, isRecent } from '../lib/util';
 import { ArticleRow } from './ArticleRow';
-import { Chips, Heading, ListState, Segments, StaleNote } from './ui';
+import { TopStories } from './TopStories';
+import { Chips, Heading, Intro, LinkRow, ListState, Segments, StaleNote } from './ui';
+import { usePull } from './usePull';
+import { VideoSections } from './VideoSections';
 
-type Section = 'news' | 'stories' | 'media';
+type Section = 'news' | 'videos' | 'stories' | 'media';
 
-/** Everything about one country: its news, its compared stories and its media. Mount with key={iso}. */
-export function CountryView({ iso }: { iso: string }) {
+/** Everything about one country: its news, its channels, its compared stories and its media. Mount with key={iso}. */
+export function CountryView({ iso, videos }: { iso: string; videos?: boolean }) {
   const { t } = useStore();
   const [section, setSection] = useState<Section>('news');
   return (
     <View style={{ flex: 1 }}>
       <Segments
         value={section} onChange={setSection}
-        items={[{ key: 'news', label: t('news') }, { key: 'stories', label: t('stories') }, { key: 'media', label: t('media') }]}
+        items={[
+          { key: 'news', label: t('news') }, ...(videos ? [{ key: 'videos' as const, label: t('videos') }] : []),
+          { key: 'stories', label: t('stories') }, { key: 'media', label: t('media') },
+        ]}
       />
       {section === 'news' && <News iso={iso} />}
+      {section === 'videos' && <VideoSections iso={iso} />}
       {section === 'stories' && <Stories iso={iso} />}
       {section === 'media' && <Media iso={iso} />}
     </View>
   );
 }
 
-/** Pull-to-refresh spins only for the reader's own pull, not for every background load. */
-function usePull(reload: () => Promise<void>) {
-  const [pulling, setPulling] = useState(false);
-  return (
-    <RefreshControl
-      refreshing={pulling} tintColor={c.accent} colors={[c.accent]} progressBackgroundColor={c.card}
-      onRefresh={() => { setPulling(true); reload().finally(() => setPulling(false)); }}
-    />
-  );
-}
+const BREAKING = 'breaking';
 
 function News({ iso }: { iso: string }) {
   const { t, lang } = useStore();
@@ -48,10 +45,25 @@ function News({ iso }: { iso: string }) {
     <>
       <Chips
         value={category} onChange={setCategory}
-        items={[{ key: null as string | null, label: t('all') }, ...CATEGORIES.map((key) => ({ key: key as string | null, label: categoryName(lang, key)! }))]}
+        items={[{ key: null as string | null, label: t('all') }, { key: BREAKING, label: t('breaking') }, ...CATEGORIES.map((key) => ({ key: key as string | null, label: categoryName(lang, key)! }))]}
       />
-      <NewsList key={category ?? 'all'} iso={iso} category={category} />
+      {category === BREAKING ? <Breaking iso={iso} /> : <NewsList key={category ?? 'all'} iso={iso} category={category} />}
     </>
+  );
+}
+
+function Breaking({ iso }: { iso: string }) {
+  const { t } = useStore();
+  const { data, loading, error, stale, reload } = useApi<Article[]>(paths.newest(iso));
+  const refresh = usePull(reload);
+  const rows = (data ?? []).filter((a) => isRecent(a.published_at, 1));
+  return (
+    <FlatList
+      data={rows} keyExtractor={(a) => String(a.id)} refreshControl={refresh}
+      renderItem={({ item }) => <ArticleRow article={item} />}
+      ListHeaderComponent={<>{stale && <StaleNote />}{rows.length > 0 && <Intro>{t('breakingIntro')}</Intro>}</>}
+      ListEmptyComponent={<ListState loading={loading && !data} error={error} onRetry={reload} message={t('breakingEmpty')} />}
+    />
   );
 }
 
@@ -59,6 +71,7 @@ function NewsList({ iso, category }: { iso: string; category: string | null }) {
   const { t } = useStore();
   const first = useApi<Article[]>(paths.articles(iso, category));
   const byOutlet = useApi<Article[]>(category ? null : paths.latestByOutlet(iso));
+  const featured = useApi<Article[]>(category ? null : paths.featured(iso));
   const [more, setMore] = useState<Article[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const offset = useRef(PAGE);
@@ -97,10 +110,13 @@ function NewsList({ iso, category }: { iso: string; category: string | null }) {
     }
   };
 
-  const refresh = usePull(async () => { await Promise.all([first.reload(), byOutlet.reload()]); });
-  const recent = (byOutlet.data ?? []).filter((a) => isRecent(a.published_at, 48));
+  const refresh = usePull(async () => { await Promise.all([first.reload(), byOutlet.reload(), featured.reload()]); });
+  const leading = (featured.data ?? []).filter((a) => isRecent(a.published_at, 48));
+  const stories = leading.length > 1 ? leading : [];
+  const leadIds = new Set(stories.map((a) => a.id));
+  const recent = (byOutlet.data ?? []).filter((a) => isRecent(a.published_at, 48) && !leadIds.has(a.id));
   const top = recent.length > 1 ? recent : [];
-  const topIds = new Set(top.map((a) => a.id));
+  const topIds = new Set([...stories, ...top].map((a) => a.id));
   const rows = appendUnique(first.data ?? [], more).filter((a) => !topIds.has(a.id));
   return (
     <FlatList
@@ -110,11 +126,12 @@ function NewsList({ iso, category }: { iso: string; category: string | null }) {
       ListHeaderComponent={
         <>
           {first.stale && <StaleNote />}
-          {top.length > 0 && rows.length > 0 && (
+          {rows.length > 0 && (
             <>
-              <Heading>{t('byOutlet')}</Heading>
+              {stories.length > 0 && <TopStories articles={stories} />}
+              {top.length > 0 && <Heading>{t('byOutlet')}</Heading>}
               {top.map((a) => <ArticleRow key={a.id} article={a} />)}
-              <Heading>{t('allNews')}</Heading>
+              {topIds.size > 0 && <Heading>{t('allNews')}</Heading>}
             </>
           )}
         </>
@@ -157,6 +174,17 @@ function Stories({ iso }: { iso: string }) {
 
 function Media({ iso }: { iso: string }) {
   const { t } = useStore();
+  const [kind, setKind] = useState<'media' | 'facebook'>('media');
+  return (
+    <>
+      <Chips value={kind} onChange={setKind} items={[{ key: 'media', label: t('media') }, { key: 'facebook', label: t('facebook') }]} />
+      {kind === 'media' ? <Publishers iso={iso} /> : <FacebookPages iso={iso} />}
+    </>
+  );
+}
+
+function Publishers({ iso }: { iso: string }) {
+  const { t } = useStore();
   const { data, loading, error, stale, reload } = useApi<Publisher[]>(paths.publishers(iso));
   const refresh = usePull(reload);
   return (
@@ -164,18 +192,26 @@ function Media({ iso }: { iso: string }) {
       data={data ?? []} keyExtractor={(p) => String(p.id)} refreshControl={refresh}
       ListHeaderComponent={stale ? <StaleNote /> : undefined}
       renderItem={({ item }) => (
-        <Pressable
-          onPress={() => openPage(item.homepage_url, t('openFailed'))} accessibilityRole="link"
-          style={({ pressed }) => [s.media, pressed && { opacity: 0.6 }]}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={s.mediaName}>{item.name}</Text>
-            <Text style={s.when} numberOfLines={1}>{item.homepage_url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</Text>
-          </View>
-          <Ionicons name="open-outline" size={20} color={c.soft} />
-        </Pressable>
+        <LinkRow
+          title={item.name} detail={item.homepage_url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+          onPress={() => openPage(item.homepage_url, t('openFailed'))}
+        />
       )}
       ListEmptyComponent={<ListState loading={loading} error={error} onRetry={reload} message={t('emptyMedia')} />}
+    />
+  );
+}
+
+function FacebookPages({ iso }: { iso: string }) {
+  const { t } = useStore();
+  const { data, loading, error, stale, reload } = useApi<{ items: FacebookPage[] }>(paths.facebookPages(iso));
+  const refresh = usePull(reload);
+  return (
+    <FlatList
+      data={data?.items ?? []} keyExtractor={(p) => p.key} refreshControl={refresh}
+      ListHeaderComponent={stale ? <StaleNote /> : undefined}
+      renderItem={({ item }) => <LinkRow title={item.name} icon="logo-facebook" onPress={() => openOutside(item.url, t('openFailed'))} />}
+      ListEmptyComponent={<ListState loading={loading} error={error} onRetry={reload} message={t('emptyFacebook')} />}
     />
   );
 }
@@ -188,6 +224,4 @@ const s = StyleSheet.create({
   tag: { color: c.soft, fontWeight: '400' },
   versionText: { color: c.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   when: { color: c.soft, fontSize: 14 },
-  media: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
-  mediaName: { color: c.text, fontSize: 17, fontWeight: '600' },
 });

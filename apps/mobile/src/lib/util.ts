@@ -49,6 +49,31 @@ export function touch(keys: string[], key: string, max: number): { keep: string[
   return { keep: order.slice(0, max), drop: order.slice(max) };
 }
 
+/** Russian state channels are banned or restricted in many countries where the app is offered: they are left out of it. */
+export function isRestricted(x: { name: string; urls: (string | null | undefined)[] }): boolean {
+  return /^(RT|Sputnik)\b/.test(x.name)
+    || x.urls.some((u) => /^https?:\/\/([a-z0-9-]+\.)*(rt\.com|rttv\.com|sputnik[a-z]*\.[a-z]+)(\/|:|$)/i.test(u ?? ''));
+}
+
+/**
+ * Where a channel opens. Live: the page of its live player, or the address where YouTube sends viewers to the live stream
+ * of the moment. The API also has raw video streams (.m3u8), which no browser page can show: those are never opened.
+ */
+export function channelUrl(x: { platform: string; channel_url: string | null; page_url: string | null }, live: boolean): string | null {
+  const channel = safeUrl(x.channel_url);
+  const page = safeUrl(x.page_url);
+  const playable = channel && !/\.m3u8(\?|$)/i.test(channel) ? channel : null;
+  if (!live) return playable ?? page;
+  if (page) return page;
+  return playable && x.platform === 'youtube' ? `${playable.replace(/\/+$/, '')}/live` : playable;
+}
+
+/** The first row for each key: two media can point to the same account. */
+export function uniqueBy<T>(rows: T[], key: (row: T) => string): T[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => { const k = key(r).toLowerCase(); return !seen.has(k) && !!seen.add(k); });
+}
+
 export const CONTINENTS = ['africa', 'europe', 'americas', 'middleEast', 'asia', 'oceania'] as const;
 export type Continent = (typeof CONTINENTS)[number];
 

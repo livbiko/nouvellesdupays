@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { age, appendUnique, continentOf, fold, imageUrl, isRecent, safeUrl, touch } from '../src/lib/util.ts';
+import { age, appendUnique, channelUrl, continentOf, fold, imageUrl, isRecent, isRestricted, safeUrl, touch, uniqueBy } from '../src/lib/util.ts';
 
 test('only web addresses are opened', () => {
   assert.equal(safeUrl(' https://7info.ci/a '), 'https://7info.ci/a');
@@ -52,4 +52,28 @@ test('every region the site uses has the right continent', () => {
     Caucasus: 'asia', 'Central Asia': 'asia', Asia: 'asia',
   };
   for (const [region, continent] of Object.entries(expected)) assert.equal(continentOf(region), continent, region);
+});
+
+test('Russian state channels are left out, and names that only look alike stay', () => {
+  assert.ok(isRestricted({ name: 'RT International', urls: ['https://rt-glb.rttv.com/dvr/rtnews/playlist.m3u8', 'https://www.rt.com/on-air/'] }));
+  assert.ok(isRestricted({ name: 'Russia Today', urls: ['https://francais.rt.com/'] }));
+  assert.ok(isRestricted({ name: 'Sputnik Afrique', urls: [] }));
+  for (const [name, url] of [['RTI 1', 'https://rtiplay.ci/rti1/direct'], ['RTS', 'https://www.rts.ch'], ['ART TV', 'https://art.com'], ['RTB', null]] as const) {
+    assert.equal(isRestricted({ name, urls: [url] }), false, name);
+  }
+});
+
+test('a channel opens its live player, else the live stream on YouTube, never a raw video stream', () => {
+  const yt = { platform: 'youtube', channel_url: 'https://www.youtube.com/@FRANCE24/', page_url: null };
+  assert.equal(channelUrl(yt, true), 'https://www.youtube.com/@FRANCE24/live');
+  assert.equal(channelUrl(yt, false), 'https://www.youtube.com/@FRANCE24/');
+  assert.equal(channelUrl({ ...yt, page_url: 'https://rtiplay.ci/rti1/direct' }, true), 'https://rtiplay.ci/rti1/direct');
+  assert.equal(channelUrl({ platform: 'satellite', channel_url: 'https://www.7info.ci', page_url: null }, true), 'https://www.7info.ci');
+  const stream = { platform: 'streaming', channel_url: 'https://cdn.example.com/a.m3u8', page_url: null };
+  assert.equal(channelUrl(stream, true), null);
+  assert.equal(channelUrl({ ...stream, page_url: 'https://www.nci.ci/direct' }, true), 'https://www.nci.ci/direct');
+});
+
+test('two media with the same account are listed once', () => {
+  assert.deepEqual(uniqueBy([{ h: '@SenewebTV', n: 1 }, { h: '@senewebtv', n: 2 }, { h: '@x', n: 3 }], (x) => x.h).map((x) => x.n), [1, 3]);
 });

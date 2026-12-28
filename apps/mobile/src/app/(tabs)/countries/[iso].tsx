@@ -26,7 +26,7 @@ export default function CountryScreen() {
           <Text style={s.name} numberOfLines={2}>{countryName(lang, iso, info?.name)}</Text>
         </View>
       </PageHeader>
-      <CountryView key={iso} iso={iso} />
+      <CountryView key={iso} iso={iso} videos />
     </>
   );
 }

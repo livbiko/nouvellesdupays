@@ -24,6 +24,15 @@ const strings = {
     back: 'Retour', globeIntro: 'Touchez un pays pour voir ses actualités',
     videosIntro: 'Les dernières vidéos des médias', savedIntro: 'Vos articles enregistrés',
     globe: 'Globe terrestre. Tous les pays sont aussi dans la liste ci-dessous.',
+    featured: 'À la une', breaking: 'Dernière minute', breakingIntro: 'Publié il y a moins d’une heure.',
+    breakingEmpty: 'Rien de nouveau depuis une heure.',
+    latest: 'Dernières', live: 'En direct', nationalTv: 'TV nationale', voices: 'Voix', africaVoices: 'Voix d’Afrique',
+    liveIntro: 'Chaînes d’information en continu. Le direct s’ouvre sur YouTube ou sur le site de la chaîne.',
+    voicesIntro: 'Youtubeurs et chaînes qui parlent de l’actualité.',
+    emptyChannels: 'Aucune chaîne répertoriée pour ce pays.', facebook: 'Pages Facebook', emptyFacebook: 'Aucune page Facebook répertoriée pour ce pays.',
+    africaTitle: 'Explorer l’Afrique', africaHint: 'Actualités par région et classements', rankings: 'Classements', articlesToday: 'articles en 24\u00a0h',
+    regionNews: 'La une de la région', bySubscribers: 'Abonnés', byViews: 'Vues',
+    rankingsIntro: 'Les chaînes YouTube des médias africains, d’après les chiffres publics de YouTube.', emptyRankings: 'Aucun classement pour le moment.',
   },
   en: {
     news: 'News', countries: 'Countries', videos: 'Videos', saved: 'Saved', settings: 'Settings',
@@ -45,6 +54,15 @@ const strings = {
     back: 'Back', globeIntro: 'Tap a country to see its news',
     videosIntro: 'The latest videos from the media', savedIntro: 'Your saved articles',
     globe: 'Globe. Every country is also in the list below.',
+    featured: 'Top stories', breaking: 'Breaking', breakingIntro: 'Published less than an hour ago.',
+    breakingEmpty: 'Nothing new in the last hour.',
+    latest: 'Latest', live: 'Live now', nationalTv: 'National TV', voices: 'Voices', africaVoices: 'Africa Voices',
+    liveIntro: 'Round-the-clock news channels. The live stream opens on YouTube or on the channel’s own site.',
+    voicesIntro: 'YouTubers and channels that talk about the news.',
+    emptyChannels: 'No channel listed for this country.', facebook: 'Facebook pages', emptyFacebook: 'No Facebook page listed for this country.',
+    africaTitle: 'Explore Africa', africaHint: 'News by region, and rankings', rankings: 'Rankings', articlesToday: 'articles in 24\u00a0h',
+    regionNews: 'Top stories in the region', bySubscribers: 'Subscribers', byViews: 'Views',
+    rankingsIntro: 'YouTube channels of African media, from YouTube’s public figures.', emptyRankings: 'No rankings yet.',
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -64,6 +82,25 @@ const continents: Record<Lang, Record<Continent, string>> = {
   en: { africa: 'Africa', europe: 'Europe', americas: 'Americas', middleEast: 'Middle East', asia: 'Asia', oceania: 'Oceania' },
 };
 export const continentName = (lang: Lang, key: Continent) => continents[lang][key];
+
+// The regions of /api/africa, by the names it gives them.
+const regions: Record<string, string> = {
+  'West Africa': 'Afrique de l’Ouest', 'East Africa': 'Afrique de l’Est', 'Central Africa': 'Afrique centrale',
+  'North Africa': 'Afrique du Nord', 'Southern Africa': 'Afrique australe',
+};
+export const regionName = (lang: Lang, region: string) => (lang === 'fr' ? regions[region] ?? region : region);
+
+/** 3500000 is "3,5 M" in French and "3.5M" in English. */
+export function shortNumber(lang: Lang, value: number): string {
+  for (const [size, fr, en] of [[1e9, ' Md', 'B'], [1e6, ' M', 'M'], [1e3, ' k', 'K']] as const) {
+    if (value >= size) {
+      const n = value / size;
+      const digits = String(n >= 100 ? Math.floor(n) : Math.floor(n * 10) / 10);
+      return lang === 'fr' ? digits.replace('.', ',') + fr : digits + en;
+    }
+  }
+  return String(value);
+}
 
 // Same public wording as the website's Titrologie.tsx.
 const tags: Record<Lang, Record<string, string>> = {

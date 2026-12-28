@@ -44,6 +44,14 @@ export const paths = {
   latestByOutlet: (iso: string) => `${country(iso)}/articles?limit=8&distinct_publisher=1`,
   publishers: (iso: string) => `${country(iso)}/publishers`,
   stories: (iso: string) => `${country(iso)}/titrologie`,
+  featured: (iso: string) => `${country(iso)}/featured`,
+  /** The newest articles of every section, among which "Breaking" keeps those of the last hour. */
+  newest: (iso: string) => `${country(iso)}/articles?limit=60`,
+  channels: (iso: string) => `${country(iso)}/video-channels`,
+  facebookPages: (iso: string) => `/api/facebook/pages?per=60&country=${encodeURIComponent(iso)}`,
+  africa: '/api/africa/summary',
+  africaRegion: (region: string) => `/api/africa/regions/${encodeURIComponent(region)}/articles?limit=60`,
+  rankings: '/api/rankings',
   videos: (iso: string | null) => `/api/youtube/latest-videos?limit=40${iso ? `&country=${encodeURIComponent(iso)}` : ''}`,
 };
 export const articlesPage = (iso: string, category: string | null, offset: number) =>

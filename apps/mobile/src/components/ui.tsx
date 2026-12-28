@@ -56,7 +56,7 @@ export function Segments<T extends string>({ items, value, onChange }: { items: 
         const on = key === value;
         return (
           <Pressable key={key} onPress={() => onChange(key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.segment, on && s.segmentOn]}>
-            <Text style={[s.segmentText, on && s.segmentTextOn]}>{label}</Text>
+            <Text style={[s.segmentText, on && s.segmentTextOn]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
           </Pressable>
         );
       })}
@@ -88,6 +88,30 @@ export function StaleNote() {
   return <Text style={s.stale} accessibilityLiveRegion="polite">{t('stale')}</Text>;
 }
 
+/** A row that opens something: a picture or number, a name with a line under it, and what happens on touch. */
+export function LinkRow({ left, title, detail, right, icon = 'open-outline', onPress, role = 'link' }: {
+  left?: ReactNode; title: string; detail?: string | null; right?: string; icon?: IconName; onPress: () => void; role?: 'link' | 'button';
+}) {
+  return (
+    <Pressable
+      onPress={onPress} accessibilityRole={role} accessibilityLabel={[title, detail, right].filter(Boolean).join('. ')}
+      style={({ pressed }) => [s.linkRow, pressed && s.pressed]}
+    >
+      {left}
+      <View style={{ flex: 1 }}>
+        <Text style={s.linkTitle}>{title}</Text>
+        {!!detail && <Text style={s.linkDetail} numberOfLines={2}>{detail}</Text>}
+      </View>
+      {!!right && <Text style={s.linkRight}>{right}</Text>}
+      <Ionicons name={icon} size={20} color={c.soft} />
+    </Pressable>
+  );
+}
+
+export function Intro({ children }: { children: ReactNode }) {
+  return <Text style={s.intro}>{children}</Text>;
+}
+
 export function Heading({ children }: { children: ReactNode }) {
   return <Text style={s.heading} accessibilityRole="header">{children}</Text>;
 }
@@ -104,12 +128,17 @@ const s = StyleSheet.create({
   chipText: { color: c.text, fontSize: 15 },
   chipTextOn: { color: c.onAccent, fontWeight: '600' },
   segments: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line },
-  segment: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  segment: { flex: 1, minHeight: 48, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   segmentOn: { borderBottomColor: c.accent },
   segmentText: { color: c.soft, fontSize: 15 },
   segmentTextOn: { color: c.text, fontWeight: '600' },
   state: { paddingVertical: 48, paddingHorizontal: 32, alignItems: 'center', gap: 20 },
   stateText: { color: c.soft, fontSize: 16, lineHeight: 23, textAlign: 'center' },
   stale: { color: c.accentText, fontSize: 14, paddingHorizontal: 16, paddingVertical: 10 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
+  linkTitle: { color: c.text, fontSize: 17, fontWeight: '600' },
+  linkDetail: { color: c.soft, fontSize: 14 },
+  linkRight: { color: c.accentText, fontSize: 16, fontWeight: '600' },
+  intro: { color: c.soft, fontSize: 15, lineHeight: 21, padding: 16, paddingBottom: 8 },
   heading: { color: c.text, fontSize: 19, fontWeight: '700', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
 });

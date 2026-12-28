@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { categoryName, timeAgo } from '../lib/i18n';
+import { categoryName, countryName, timeAgo } from '../lib/i18n';
 import { openPage, shareLink } from '../lib/links';
 import { useStore } from '../lib/store';
 import { c } from '../lib/theme';
@@ -15,7 +15,8 @@ export function ArticleRow({ article: a, showCategory = true }: { article: Artic
   const saved = isSaved(a.id);
   const image = broken ? null : imageUrl(a.image_url);
   const category = showCategory ? categoryName(lang, a.category) : null;
-  const details = [timeAgo(lang, a.published_at), category].filter(Boolean).join(' · ');
+  const place = a.country_iso ? countryName(lang, a.country_iso, a.country_name) : null;
+  const details = [place, timeAgo(lang, a.published_at), category].filter(Boolean).join(' · ');
   return (
     <View style={s.row}>
       <Pressable
