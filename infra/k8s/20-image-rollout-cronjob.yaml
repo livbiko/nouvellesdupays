@@ -147,8 +147,9 @@ metadata:
   name: nouvellesdupays-image-rollout
   namespace: nouvellesdupays
 spec:
-  # 04:40 UTC: after the 03:50 GitHub build, same time as the on-prem dr-image-rollout.
-  schedule: "40 4 * * *"
+  # 04:43 UTC: after the 03:50 GitHub build, and between two worker runs (*/5, up to ~2 min each). At 04:40 the
+  # migrations and the worker started together and could deadlock (2026-12-28).
+  schedule: "43 4 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 5
