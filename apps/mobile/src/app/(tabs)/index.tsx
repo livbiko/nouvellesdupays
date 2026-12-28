@@ -19,7 +19,7 @@ export default function Home() {
   return (
     <>
       <PageHeader>
-        <Pressable onPress={() => router.navigate('/countries')} accessibilityRole="button" accessibilityLabel={`${name}. ${t('change')}`} hitSlop={10} style={s.title}>
+        <Pressable onPress={() => router.dismissTo('/countries')} accessibilityRole="button" accessibilityLabel={`${name}. ${t('change')}`} hitSlop={10} style={s.title}>
           <Flag url={info?.flag_url} />
           <Text style={s.name} numberOfLines={1}>{name}</Text>
           <Text style={s.change}>{t('change')}</Text>

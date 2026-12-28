@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { CountryView } from '../../components/CountryView';
-import { PageHeader } from '../../components/PageHeader';
-import { Flag, IconButton } from '../../components/ui';
-import { paths, useApi } from '../../lib/api';
-import { countryName } from '../../lib/i18n';
-import { useStore } from '../../lib/store';
-import { c } from '../../lib/theme';
-import type { Country } from '../../lib/types';
+import { CountryView } from '../../../components/CountryView';
+import { PageHeader } from '../../../components/PageHeader';
+import { Flag, IconButton } from '../../../components/ui';
+import { paths, useApi } from '../../../lib/api';
+import { countryName } from '../../../lib/i18n';
+import { useStore } from '../../../lib/store';
+import { c } from '../../../lib/theme';
+import type { Country } from '../../../lib/types';
 
 export default function CountryScreen() {
   const iso = String(useLocalSearchParams<{ iso: string }>().iso ?? '').toUpperCase();
@@ -18,7 +18,7 @@ export default function CountryScreen() {
   return (
     <>
       <PageHeader
-        left={<View style={s.back}><IconButton icon="arrow-back" label={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
+        left={<View style={s.back}><IconButton icon="arrow-back" label={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/countries'))} /></View>}
         right={<View style={s.mine}><IconButton icon={mine ? 'home' : 'home-outline'} active={mine} label={t(mine ? 'isMyCountry' : 'setMyCountry')} onPress={() => setCountry(iso)} /></View>}
       >
         <View style={s.title}>

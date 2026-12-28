@@ -18,7 +18,7 @@ export default function Settings() {
       <PageHeader>{t('settings')}</PageHeader>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <Heading>{t('myCountry')}</Heading>
-        <Row label={countryName(lang, country)} action={t('change')} onPress={() => router.navigate('/countries')} />
+        <Row label={countryName(lang, country)} action={t('change')} onPress={() => router.dismissTo('/countries')} />
         <Heading>{t('language')}</Heading>
         <Chips<Lang | null>
           value={language} onChange={setLanguage}

@@ -2,17 +2,17 @@ import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Globe from '../../components/Globe';
-import { PageHeader } from '../../components/PageHeader';
-import { Flag, Heading, ListState, StaleNote } from '../../components/ui';
-import { paths, useApi } from '../../lib/api';
-import { continentName, countryName } from '../../lib/i18n';
-import { useStore } from '../../lib/store';
-import { c } from '../../lib/theme';
-import type { Country } from '../../lib/types';
-import { continentOf, CONTINENTS, fold } from '../../lib/util';
+import Globe from '../../../components/Globe';
+import { PageHeader } from '../../../components/PageHeader';
+import { Flag, Heading, ListState, StaleNote } from '../../../components/ui';
+import { paths, useApi } from '../../../lib/api';
+import { continentName, countryName } from '../../../lib/i18n';
+import { useStore } from '../../../lib/store';
+import { c } from '../../../lib/theme';
+import type { Country } from '../../../lib/types';
+import { continentOf, CONTINENTS, fold } from '../../../lib/util';
 
-const open = (iso: string) => router.push({ pathname: '/country/[iso]', params: { iso } });
+const open = (iso: string) => router.push({ pathname: '/countries/[iso]', params: { iso } });
 const openFromGlobe = async (iso: string) => open(iso);
 
 export default function Countries() {
