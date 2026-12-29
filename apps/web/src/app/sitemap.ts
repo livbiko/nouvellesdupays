@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/submit-video`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE}/contact`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE}/privacy`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE}/terms`, changeFrequency: "yearly", priority: 0.2 },
   ];
   try {
     const summary = await serverApi.africaSummary();

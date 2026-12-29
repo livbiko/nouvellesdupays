@@ -95,6 +95,7 @@ export default function Home() {
           <Link href="/submit-video" className="hover:text-neutral-200">Proposer une vidéo</Link>
           <Link href="/register" className="hover:text-orange-400 text-orange-400/80">Rejoindre</Link>
           <Link href="/privacy" className="hover:text-neutral-200">Confidentialité</Link>
+          <Link href="/terms" className="hover:text-neutral-200">Conditions</Link>
         </nav>
       </header>
 
