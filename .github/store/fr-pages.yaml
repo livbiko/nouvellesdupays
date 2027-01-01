@@ -67,14 +67,3 @@ appId: com.nouvellesdupays.app
     timeout: 5000
     optional: true
 - takeScreenshot: fr-tv
-- swipe:
-    start: "85%,26%"
-    end: "15%,26%"
-    duration: 300
-- tapOn:
-    text: "Voix"
-- extendedWaitUntil:
-    visible: "ZZZ-never"
-    timeout: 5000
-    optional: true
-- takeScreenshot: fr-voices

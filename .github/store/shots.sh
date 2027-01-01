@@ -21,8 +21,12 @@ for L in fr en; do
   xcrun simctl install "$UDID" "$APP"
   # The first opening fills the app's saved copies, so the pictures do not show loading pages.
   xcrun simctl launch "$UDID" "$ID"; sleep 20; xcrun simctl terminate "$UDID" "$ID"
-  echo "pages $(date +%T)"; (cd "$OUT" && limited 600 maestro --device "$UDID" test "$D/$L-pages.yaml") || { echo "$L pages stopped early"; snap "$L-pages-stopped"; }
+  xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null; xcrun simctl terminate "$UDID" "$ID" 2>/dev/null
+  echo "globe $(date +%T)"; (cd "$OUT" && limited 150 maestro --device "$UDID" test "$D/$L-globe.yaml") & sleep 40; for i in $(seq 1 20); do snap "$L-globe-$i"; sleep 4; done; wait
+  xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null; xcrun simctl terminate "$UDID" "$ID" 2>/dev/null
   echo "africa $(date +%T)"; (cd "$OUT" && limited 150 maestro --device "$UDID" test "$D/$L-africa.yaml") & sleep 75; snap "$L-africa-1"; sleep 30; snap "$L-africa-2"; wait
-  echo "globe $(date +%T)"; (cd "$OUT" && limited 150 maestro --device "$UDID" test "$D/$L-globe.yaml") & sleep 50; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do snap "$L-globe-$i"; sleep 7; done; wait
+  xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null; xcrun simctl terminate "$UDID" "$ID" 2>/dev/null
+  echo "pages $(date +%T)"; (cd "$OUT" && limited 600 maestro --device "$UDID" test "$D/$L-pages.yaml") || { echo "$L pages stopped early"; snap "$L-pages-stopped"; }
+  find "$HOME/.maestro/tests" -name "$L-*.png" -exec cp {} "$OUT/" \;
 done
 echo "done $(date +%T)"; ls "$OUT"

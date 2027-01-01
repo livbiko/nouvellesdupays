@@ -9,5 +9,5 @@ appId: com.nouvellesdupays.app
     point: "30%,95%"
     retryTapIfNoChange: false
 - tapOn:
-    point: "45%,74.5%"
+    point: "45%,74%"
     retryTapIfNoChange: false
