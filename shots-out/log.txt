@@ -1,0 +1,220 @@
+simulator 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+== fr 22:05:05
+com.nouvellesdupays.app: 48080
+warm-up 22:17:07
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow warm
+Launch app "com.nouvellesdupays.app"... COMPLETED
+africa 22:18:30
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow fr-africa
+Launch app "com.nouvellesdupays.app"... COMPLETED
+Assert that (Optional) "ZZZ-never" is visible... WARNED
+Tap on point (30%,95%)... COMPLETED
+Tap on point (45%,74%)... COMPLETED
+globe 22:24:07
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow fr-globe
+Launch app "com.nouvellesdupays.app"... COMPLETED
+Assert that (Optional) "ZZZ-never" is visible... WARNED
+Tap on point (30%,95%)... COMPLETED
+== en 22:29:08
+com.nouvellesdupays.app: 89835
+warm-up 22:35:42
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow warm
+Launch app "com.nouvellesdupays.app"... COMPLETED
+africa 22:37:23
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow en-africa
+Launch app "com.nouvellesdupays.app"... COMPLETED
+Assert that (Optional) "ZZZ-never" is visible... WARNED
+Tap on point (30%,95%)... COMPLETED
+Tap on point (45%,74%)... COMPLETED
+globe 22:42:23
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow en-globe
+Launch app "com.nouvellesdupays.app"... COMPLETED
+Assert that (Optional) "ZZZ-never" is visible... WARNED
+Tap on point (30%,95%)... COMPLETED
+done 22:47:35
+en-africa-1.png
+en-africa-10.png
+en-africa-11.png
+en-africa-12.png
+en-africa-13.png
+en-africa-14.png
+en-africa-15.png
+en-africa-16.png
+en-africa-17.png
+en-africa-18.png
+en-africa-19.png
+en-africa-2.png
+en-africa-20.png
+en-africa-21.png
+en-africa-22.png
+en-africa-23.png
+en-africa-24.png
+en-africa-25.png
+en-africa-26.png
+en-africa-27.png
+en-africa-28.png
+en-africa-29.png
+en-africa-3.png
+en-africa-30.png
+en-africa-31.png
+en-africa-32.png
+en-africa-33.png
+en-africa-34.png
+en-africa-35.png
+en-africa-36.png
+en-africa-37.png
+en-africa-38.png
+en-africa-39.png
+en-africa-4.png
+en-africa-40.png
+en-africa-41.png
+en-africa-42.png
+en-africa-43.png
+en-africa-44.png
+en-africa-45.png
+en-africa-5.png
+en-africa-6.png
+en-africa-7.png
+en-africa-8.png
+en-africa-9.png
+en-globe-1.png
+en-globe-10.png
+en-globe-11.png
+en-globe-12.png
+en-globe-13.png
+en-globe-14.png
+en-globe-15.png
+en-globe-16.png
+en-globe-17.png
+en-globe-18.png
+en-globe-19.png
+en-globe-2.png
+en-globe-20.png
+en-globe-21.png
+en-globe-22.png
+en-globe-23.png
+en-globe-24.png
+en-globe-25.png
+en-globe-26.png
+en-globe-27.png
+en-globe-28.png
+en-globe-29.png
+en-globe-3.png
+en-globe-30.png
+en-globe-31.png
+en-globe-32.png
+en-globe-33.png
+en-globe-34.png
+en-globe-35.png
+en-globe-36.png
+en-globe-37.png
+en-globe-38.png
+en-globe-39.png
+en-globe-4.png
+en-globe-40.png
+en-globe-41.png
+en-globe-42.png
+en-globe-43.png
+en-globe-44.png
+en-globe-45.png
+en-globe-5.png
+en-globe-6.png
+en-globe-7.png
+en-globe-8.png
+en-globe-9.png
+fr-africa-1.png
+fr-africa-10.png
+fr-africa-11.png
+fr-africa-12.png
+fr-africa-13.png
+fr-africa-14.png
+fr-africa-15.png
+fr-africa-16.png
+fr-africa-17.png
+fr-africa-18.png
+fr-africa-19.png
+fr-africa-2.png
+fr-africa-20.png
+fr-africa-21.png
+fr-africa-22.png
+fr-africa-23.png
+fr-africa-24.png
+fr-africa-25.png
+fr-africa-26.png
+fr-africa-27.png
+fr-africa-28.png
+fr-africa-29.png
+fr-africa-3.png
+fr-africa-30.png
+fr-africa-31.png
+fr-africa-32.png
+fr-africa-33.png
+fr-africa-34.png
+fr-africa-35.png
+fr-africa-36.png
+fr-africa-37.png
+fr-africa-38.png
+fr-africa-39.png
+fr-africa-4.png
+fr-africa-40.png
+fr-africa-41.png
+fr-africa-42.png
+fr-africa-43.png
+fr-africa-44.png
+fr-africa-45.png
+fr-africa-5.png
+fr-africa-6.png
+fr-africa-7.png
+fr-africa-8.png
+fr-africa-9.png
+fr-globe-1.png
+fr-globe-10.png
+fr-globe-11.png
+fr-globe-12.png
+fr-globe-13.png
+fr-globe-14.png
+fr-globe-15.png
+fr-globe-16.png
+fr-globe-17.png
+fr-globe-18.png
+fr-globe-19.png
+fr-globe-2.png
+fr-globe-20.png
+fr-globe-21.png
+fr-globe-22.png
+fr-globe-23.png
+fr-globe-24.png
+fr-globe-25.png
+fr-globe-26.png
+fr-globe-27.png
+fr-globe-28.png
+fr-globe-29.png
+fr-globe-3.png
+fr-globe-30.png
+fr-globe-31.png
+fr-globe-32.png
+fr-globe-33.png
+fr-globe-34.png
+fr-globe-35.png
+fr-globe-36.png
+fr-globe-37.png
+fr-globe-38.png
+fr-globe-39.png
+fr-globe-4.png
+fr-globe-40.png
+fr-globe-41.png
+fr-globe-42.png
+fr-globe-43.png
+fr-globe-44.png
+fr-globe-45.png
+fr-globe-5.png
+fr-globe-6.png
+fr-globe-7.png
+fr-globe-8.png
+fr-globe-9.png
