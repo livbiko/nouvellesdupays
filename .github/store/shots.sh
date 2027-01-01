@@ -22,11 +22,10 @@ for L in fr en; do
   # The first opening fills the app's saved copies, so the pictures do not show loading pages.
   xcrun simctl launch "$UDID" "$ID"; sleep 20; xcrun simctl terminate "$UDID" "$ID"
   xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null; xcrun simctl terminate "$UDID" "$ID" 2>/dev/null
-  echo "globe $(date +%T)"; (cd "$OUT" && limited 150 maestro --device "$UDID" test "$D/$L-globe.yaml") & sleep 40; for i in $(seq 1 20); do snap "$L-globe-$i"; sleep 4; done; wait
+  echo "warm-up $(date +%T)"; limited 240 maestro --device "$UDID" test "$D/warm.yaml"
   xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null; xcrun simctl terminate "$UDID" "$ID" 2>/dev/null
-  echo "africa $(date +%T)"; (cd "$OUT" && limited 150 maestro --device "$UDID" test "$D/$L-africa.yaml") & sleep 75; snap "$L-africa-1"; sleep 30; snap "$L-africa-2"; wait
+  echo "africa $(date +%T)"; (cd "$OUT" && limited 280 maestro --device "$UDID" test "$D/$L-africa.yaml") & for i in $(seq 1 45); do sleep 5; snap "$L-africa-$i"; done; wait
   xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null; xcrun simctl terminate "$UDID" "$ID" 2>/dev/null
-  echo "pages $(date +%T)"; (cd "$OUT" && limited 600 maestro --device "$UDID" test "$D/$L-pages.yaml") || { echo "$L pages stopped early"; snap "$L-pages-stopped"; }
-  find "$HOME/.maestro/tests" -name "$L-*.png" -exec cp {} "$OUT/" \;
+  echo "globe $(date +%T)"; (cd "$OUT" && limited 280 maestro --device "$UDID" test "$D/$L-globe.yaml") & for i in $(seq 1 45); do sleep 5; snap "$L-globe-$i"; done; wait
 done
 echo "done $(date +%T)"; ls "$OUT"
