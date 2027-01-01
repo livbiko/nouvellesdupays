@@ -1,0 +1,93 @@
+name: iPhone screenshots
+
+# Temporary: takes the App Store pictures on an iPhone simulator. Signs nothing,
+# uses no secrets and sends nothing to Apple. Results go to store/iphone-screenshots-out.
+
+on:
+  push:
+    branches: ['store/iphone-screenshots']
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: Create the iOS project
+        env:
+          CI: '1'
+          LANG: en_US.UTF-8
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Build for the simulator
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          xcodebuild -version
+          NAME=$(basename ios/*.xcworkspace .xcworkspace)
+          xcodebuild build -workspace "ios/$NAME.xcworkspace" -scheme "$NAME" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -20; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          echo "APP=$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/$NAME.app" >> "$GITHUB_ENV"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Take the pictures
+        timeout-minutes: 30
+        run: bash "$GITHUB_WORKSPACE/.github/store/shots.sh"
+      - name: Collect the pictures
+        if: always()
+        run: |
+          mkdir -p "$OUT"
+          find "$HOME/.maestro/tests" -name '*.png' -exec cp -n {} "$OUT/" \; 2>/dev/null || true
+          ls -la "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: out
+          retention-days: 3
+
+  save:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shots
+          path: shots-out
+      - run: |
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout --orphan out
+          git rm -rfq --cached .
+          git add -f shots-out
+          git commit -qm "iPhone screenshots [skip ci]"
+          git push -f origin HEAD:refs/heads/store/iphone-screenshots-out

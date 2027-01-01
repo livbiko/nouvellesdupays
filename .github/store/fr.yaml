@@ -1,0 +1,64 @@
+appId: com.nouvellesdupays.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 12000
+    optional: true
+- takeScreenshot: fr-news
+- tapOn:
+    text: "Dernière minute"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 6000
+    optional: true
+- takeScreenshot: fr-breaking
+- tapOn:
+    text: "Sport"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 6000
+    optional: true
+- takeScreenshot: fr-sport
+- tapOn:
+    text: "Titrologie"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 6000
+    optional: true
+- takeScreenshot: fr-compare
+- tapOn:
+    point: "30%,95%"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 25000
+    optional: true
+- takeScreenshot: fr-globe
+- tapOn:
+    text: "Explorer l.Afrique.*"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 8000
+    optional: true
+- takeScreenshot: fr-africa
+- tapOn:
+    point: "50%,95%"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 10000
+    optional: true
+- takeScreenshot: fr-videos
+- tapOn:
+    text: "En direct"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 7000
+    optional: true
+- takeScreenshot: fr-live
+- tapOn:
+    text: "TV nationale"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 7000
+    optional: true
+- takeScreenshot: fr-tv
