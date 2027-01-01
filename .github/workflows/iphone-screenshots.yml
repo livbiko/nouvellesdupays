@@ -13,7 +13,7 @@ permissions:
 jobs:
   shots:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: apps/mobile
@@ -56,13 +56,12 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Take the pictures
-        timeout-minutes: 30
-        run: bash "$GITHUB_WORKSPACE/.github/store/shots.sh"
+        timeout-minutes: 50
+        run: bash "$GITHUB_WORKSPACE/.github/store/shots.sh" 2>&1 | tee "$OUT.log"; cp "$OUT.log" "$OUT/log.txt"
       - name: Collect the pictures
         if: always()
         run: |
           mkdir -p "$OUT"
-          find "$HOME/.maestro/tests" -name '*.png' -exec cp -n {} "$OUT/" \; 2>/dev/null || true
           ls -la "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -3,62 +3,78 @@ appId: com.nouvellesdupays.app
 - launchApp
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 12000
+    timeout: 8000
     optional: true
 - takeScreenshot: en-news
 - tapOn:
     text: "Breaking"
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 6000
+    timeout: 4000
     optional: true
 - takeScreenshot: en-breaking
+- tapOn:
+    text: "Politics"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 4000
+    optional: true
+- takeScreenshot: en-politics
+- swipe:
+    start: "85%,26%"
+    end: "15%,26%"
+    duration: 300
+- tapOn:
+    text: "Business"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 4000
+    optional: true
+- takeScreenshot: en-business
 - tapOn:
     text: "Sport"
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 6000
+    timeout: 4000
     optional: true
 - takeScreenshot: en-sport
 - tapOn:
     text: "Compare"
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 6000
+    timeout: 4000
     optional: true
 - takeScreenshot: en-compare
 - tapOn:
-    point: "30%,95%"
-- extendedWaitUntil:
-    visible: "ZZZ-never"
-    timeout: 25000
-    optional: true
-- takeScreenshot: en-globe
-- tapOn:
-    text: "Explore Africa.*"
-- extendedWaitUntil:
-    visible: "ZZZ-never"
-    timeout: 8000
-    optional: true
-- takeScreenshot: en-africa
-- tapOn:
     point: "50%,95%"
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 10000
+    timeout: 7000
     optional: true
 - takeScreenshot: en-videos
 - tapOn:
     text: "Live now"
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 7000
+    timeout: 5000
     optional: true
 - takeScreenshot: en-live
 - tapOn:
     text: "National TV"
 - extendedWaitUntil:
     visible: "ZZZ-never"
-    timeout: 7000
+    timeout: 5000
     optional: true
 - takeScreenshot: en-tv
+- swipe:
+    start: "85%,26%"
+    end: "15%,26%"
+    duration: 300
+- tapOn:
+    text: "Voices"
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 5000
+    optional: true
+- takeScreenshot: en-voices

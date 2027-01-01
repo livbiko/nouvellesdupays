@@ -1,0 +1,13 @@
+appId: com.nouvellesdupays.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "ZZZ-never"
+    timeout: 4000
+    optional: true
+- tapOn:
+    point: "30%,95%"
+    retryTapIfNoChange: false
+- tapOn:
+    point: "45%,74.5%"
+    retryTapIfNoChange: false
