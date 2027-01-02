@@ -360,22 +360,30 @@ async function routes(fastify) {
   // tuning notes. Only articles from publishers with an authored,
   // non-'unknown' profile participate, matching the badge's own visibility
   // rule -- an unassessed outlet can't be placed in any perspective column.
+  // The 500 articles are dealt out one per outlet at a time: taking simply the
+  // newest ones let a single busy outlet fill them all (G1 had 281 of 300 in
+  // Brazil) and hid the others.
   fastify.get('/api/countries/:iso/titrologie', async (req, reply) => {
     const iso = req.params.iso.toUpperCase();
     const { rows } = await pool.query(
-      `SELECT a.id, a.headline, a.original_url, a.published_at,
-              p.id AS publisher_id, p.name AS publisher_name,
-              ep.classification_tags
-       FROM articles a
-       JOIN publishers p ON p.id = a.publisher_id
-       JOIN countries c ON c.id = a.country_id
-       JOIN editorial_profiles ep ON ep.publisher_id = p.id
-       WHERE c.iso_code = $1
-         AND a.published_at > now() - interval '48 hours'
-         AND ep.confidence <> 'unknown'
-         AND array_length(ep.classification_tags, 1) > 0
-       ORDER BY a.published_at DESC
-       LIMIT 300`,
+      `SELECT id, headline, original_url, published_at, publisher_id, publisher_name, classification_tags
+       FROM (
+         SELECT a.id, a.headline, a.original_url, a.published_at,
+                p.id AS publisher_id, p.name AS publisher_name,
+                ep.classification_tags,
+                row_number() OVER (PARTITION BY p.id ORDER BY a.published_at DESC, a.id DESC) AS nth
+         FROM articles a
+         JOIN publishers p ON p.id = a.publisher_id
+         JOIN countries c ON c.id = a.country_id
+         JOIN editorial_profiles ep ON ep.publisher_id = p.id
+         WHERE c.iso_code = $1
+           AND a.published_at > now() - interval '48 hours'
+           AND ep.confidence <> 'unknown'
+           AND array_length(ep.classification_tags, 1) > 0
+         ORDER BY nth, a.published_at DESC
+         LIMIT 500
+       ) fair
+       ORDER BY published_at DESC`,
       [iso]
     );
 
