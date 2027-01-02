@@ -2792,3 +2792,11 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **Open**: the on-prem and OKE databases have diverged. Do not switch back to on-prem without reconciling them.
 - **Rollback**: `reverse.sql` in the same folder (removes the tagged publishers, their articles, and the 3 channels).
 - **Hidden 07:57 (owner approved)**: those 9 set to `suspended` (`3-hide9-apply.sql`, rehearsed first). `/api/sources` lists 893; their API and source pages return 404. Undo: `3-hide9-reverse.sql`.
+
+## 2027-01-02 08:20-08:32 UTC (APPROVED) — 10 African publishers added on OKE production
+
+- **Added** (`ops/release-africa-topup-10-2027-01-02/`): New Zimbabwe, NewsDay, CITE, Masvingo Mirror (ZW); Burundi Times, Jimbere, Yaga Burundi (BI); The Reporter, Lesotho Tribune (LS); Namibia Economist (NA). Each has a sourced profile; unverified owners are marked "Non vérifié".
+- **Not added**: iHarare (ZW; approved, then withdrawn by Claude: Media Bias/Fact Check rates it low credibility); ZimEye (sensational), Namibia Daily News (mostly foreign wire), Newsday LS (job adverts), Indundi (mostly foreign news). Betting/casino posts in the feed: Botswana Guardian, Akeza, ppbdi.com, ortc.km. robots.txt refuses: Hot in Juba, rstp.st. Nothing usable found for BW, KM, GQ, SC, SS, ST.
+- **Backup**: job `ndp-db-backup-pre-afrique10-0102` -> `nouvellesdupays-2027-01-02T08-20-40Z.sql.gz`. Local test and ROLLBACK rehearsal first.
+- **Verified**: publishers 965 -> 975; all 10 delivered in the 08:30 round (108 articles); source pages 200; `/api/sources` lists 903.
+- **Rollback**: `afrique10-reverse.sql`.
