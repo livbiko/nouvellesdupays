@@ -2780,3 +2780,14 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **Verified**: `/api/countries` limit 1200 (was 100); `/privacy` and `/contact` show LIVBIKO LIMITED and contact@nouvellesdupays.com; home, /youtube, /facebook and article lists 200.
 - **Change**: CronJob schedule `40 4 * * *` -> `43 4 * * *` (live patch + `infra/k8s/20-image-rollout-cronjob.yaml`). The last worker runs took 35-107 s, so 04:43 falls between two of them.
 - **Rollback**: `kubectl -n nouvellesdupays patch cronjob nouvellesdupays-image-rollout -p '{"spec":{"schedule":"40 4 * * *"}}'`.
+
+## 2027-01-02 07:30-07:50 UTC (APPROVED) — November sources restored to OKE production: 258 publishers + 3 national TV channels
+
+- **Why**: November's publishers were added to the on-prem database only. OKE, live again since December, lacked 310 of the 328 in `ops/release-*/`. 259 with a working feed on 2027-01-02 were approved by the owner, plus Équinoxe TV (CM), RTNC Infos (CD) and Botswana Television (BW).
+- **Scripts**: `ops/release-restore-oke-2027-01-02/`. Every block keeps the original profile and submission text, skips a publisher already there, and tags its submission `[restored to OKE 2027-01-02]`.
+- **Backup**: job `ndp-db-backup-pre-sources-0102` -> `nouvellesdupays-2027-01-02T07-31-17Z.sql.gz` (1.6 GB).
+- **Applied** after a local test (apply, repeat, reverse) and a ROLLBACK rehearsal on production: 26 publishers + 3 channels (07:37), then 232 publishers (07:42). Skipped: La Nación (PY), name already present. Publishers 707 -> 965, feeds 744 -> 1002, national TV 193 -> 196.
+- **Verified**: first round 249 of 258 delivered, 7,887 articles, worker 59 s (limit 280 s); site and API 200; the 3 channels play.
+- **No articles from OKE**: HTTP 403 for The Indian Express, Japan Today, Bangla Tribune, +972 Magazine, Roya News, Syria TV, North Press Agency; unreadable feed for AlterPresse, En Segundos.
+- **Open**: the on-prem and OKE databases have diverged. Do not switch back to on-prem without reconciling them.
+- **Rollback**: `reverse.sql` in the same folder (removes the tagged publishers, their articles, and the 3 channels).
