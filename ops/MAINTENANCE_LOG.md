@@ -2807,4 +2807,4 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **Profiles** (`ops/release-profiles34-2027-01-02/`): 34 publishers went from the 'unknown' placeholder to a sourced profile (24 commercial_generalist, 10 independent; 20 low, 14 medium; all review_required). Left unknown, nothing reliable found: Proceso Digital (HN), El Mundo CR (CR). To review: Hoy.com.py (Cartes group, party_aligned possible), Critica (EPASA shares in dispute with the State).
 - **Backup**: job `ndp-db-backup-pre-prof34-0102` -> `nouvellesdupays-2027-01-02T09-14-35Z.sql.gz`. Local test and ROLLBACK rehearsal first. Earlier rows: `release-files/prof34-before.jsonl` in the backup bucket (30 days).
 - **Rollback**: `profiles34-reverse.sql`.
-- **Pending**: pull request #13 (fair share of articles between outlets, limit 500).
+- **Next**: fair share of articles between outlets (pull request #13, 0f7aad9) merged and built; goes online with the nightly rollout of 3 January, 04:43 UTC.
