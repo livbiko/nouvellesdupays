@@ -2791,3 +2791,4 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **No articles from OKE**: HTTP 403 for The Indian Express, Japan Today, Bangla Tribune, +972 Magazine, Roya News, Syria TV, North Press Agency; unreadable feed for AlterPresse, En Segundos.
 - **Open**: the on-prem and OKE databases have diverged. Do not switch back to on-prem without reconciling them.
 - **Rollback**: `reverse.sql` in the same folder (removes the tagged publishers, their articles, and the 3 channels).
+- **Hidden 07:57 (owner approved)**: those 9 set to `suspended` (`3-hide9-apply.sql`, rehearsed first). `/api/sources` lists 893; their API and source pages return 404. Undo: `3-hide9-reverse.sql`.
