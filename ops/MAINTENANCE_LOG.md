@@ -2800,3 +2800,11 @@ User asked for a plan to register outlets that have no RSS at all, common across
 - **Backup**: job `ndp-db-backup-pre-afrique10-0102` -> `nouvellesdupays-2027-01-02T08-20-40Z.sql.gz`. Local test and ROLLBACK rehearsal first.
 - **Verified**: publishers 965 -> 975; all 10 delivered in the 08:30 round (108 articles); source pages 200; `/api/sources` lists 903.
 - **Rollback**: `afrique10-reverse.sql`.
+
+## 2027-01-02 08:47 and 09:20 UTC (APPROVED) — image rollout run by hand, then 34 publisher profiles on OKE production
+
+- **Rollout**: job `ndp-image-rollout-0102` from the nightly CronJob, started after a worker round; put the titrologie fix for every alphabet (e86491b) online. Site answered 200 throughout.
+- **Profiles** (`ops/release-profiles34-2027-01-02/`): 34 publishers went from the 'unknown' placeholder to a sourced profile (24 commercial_generalist, 10 independent; 20 low, 14 medium; all review_required). Left unknown, nothing reliable found: Proceso Digital (HN), El Mundo CR (CR). To review: Hoy.com.py (Cartes group, party_aligned possible), Critica (EPASA shares in dispute with the State).
+- **Backup**: job `ndp-db-backup-pre-prof34-0102` -> `nouvellesdupays-2027-01-02T09-14-35Z.sql.gz`. Local test and ROLLBACK rehearsal first. Earlier rows: `release-files/prof34-before.jsonl` in the backup bucket (30 days).
+- **Rollback**: `profiles34-reverse.sql`.
+- **Pending**: pull request #13 (fair share of articles between outlets, limit 500).
